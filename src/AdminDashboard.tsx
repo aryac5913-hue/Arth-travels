@@ -226,6 +226,7 @@ import {
 
 type SeedTrip = ManagedTrip
 type PhotoSlot = keyof AboutContent['photos']
+type BrandingSlot = keyof AboutContent['branding']
 
 const categories: { id: TripCategory; title: string }[] = [
   { id: 'domestic', title: 'Domestic' }, { id: 'international', title: 'International' }, { id: 'mice', title: 'MICE' }, { id: 'pilgrimage', title: 'Pilgrimage' },
@@ -235,6 +236,11 @@ const photoSlots: { key: PhotoSlot; title: string; hint: string }[] = [
   { key: 'main', title: '1. Main Founder Photo', hint: 'Shown next to the founder bio.' },
   { key: 'second', title: '2. Session / Group Photo', hint: 'Shown in the story gallery.' },
   { key: 'third', title: '3. Event / Recognition Photo', hint: 'Shown as the third About image.' },
+]
+
+const brandingSlots: { key: BrandingSlot; title: string; hint: string }[] = [
+  { key: 'emblem', title: 'Main logo / emblem', hint: 'Used in the header, footer, trip popup, page loader and browser tab.' },
+  { key: 'wordmark', title: 'Arth Group wordmark', hint: 'Used beside the emblem in the header and on the page loader.' },
 ]
 
 const cardBoxStyle: CSSProperties = {
@@ -293,6 +299,10 @@ function mergeAbout(source?: AboutContent | null): AboutContent {
       ...defaultAbout.photos,
       ...source?.photos,
     },
+    branding: {
+      ...defaultAbout.branding,
+      ...source?.branding,
+    },
   }
 }
 
@@ -331,7 +341,8 @@ export default function AdminDashboard({ initialTrips, initialMemories }: { init
   const [sectionMediaFile, setSectionMediaFile] = useState<File | null>(null)
   const [aboutLang, setAboutLang] = useState<Language>('en')
   const [aboutFiles, setAboutFiles] = useState<Partial<Record<PhotoSlot, File>>>({})
-  const [section, setSection] = useState<'trips' | 'memories' | 'about' | 'testimonials'>('trips')
+  const [brandingFiles, setBrandingFiles] = useState<Partial<Record<BrandingSlot, File>>>({})
+  const [section, setSection] = useState<'trips' | 'memories' | 'about' | 'branding' | 'testimonials'>('trips')
   const [form, setForm] = useState<ManagedTrip>(() => emptyTrip())
   const [memoryForm, setMemoryForm] = useState<ManagedMemory>(() => emptyMemory())
   const [thumbFile, setThumbFile] = useState<File | null>(null)
@@ -444,7 +455,7 @@ export default function AdminDashboard({ initialTrips, initialMemories }: { init
     setBusy(true); setError(''); setNotice('')
     try {
       const oldPhotos = Object.values(about.photos)
-      const fresh = mergeAbout(defaultAbout)
+      const fresh = { ...mergeAbout(defaultAbout), branding: about.branding }
       await saveAboutContent(fresh, currentSession.access_token)
       for (const path of oldPhotos) {
         await deleteUploadedFile(path, currentSession.access_token).catch(() => {})
@@ -485,6 +496,33 @@ export default function AdminDashboard({ initialTrips, initialMemories }: { init
       setAboutFiles({})
       setNotice('About section saved! Refresh www.arthtravels.com to view changes.')
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to save About section.') }
+    finally { setBusy(false) }
+  }
+
+  const handleSaveBranding = async (event: FormEvent) => {
+    event.preventDefault()
+    const currentSession = readSession() || session
+    if (!currentSession) return
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const nextBranding = { ...about.branding }
+      const replacedPaths: string[] = []
+      for (const slot of brandingSlots) {
+        const file = brandingFiles[slot.key]
+        if (!file) continue
+        const uploaded = await uploadFile(file, currentSession.access_token, 'branding')
+        if (nextBranding[slot.key] && nextBranding[slot.key] !== uploaded) replacedPaths.push(nextBranding[slot.key])
+        nextBranding[slot.key] = uploaded
+      }
+      const payload: AboutContent = { ...about, id: 'main', branding: nextBranding }
+      await saveAboutContent(payload, currentSession.access_token)
+      const latestSession = readSession() || currentSession
+      setSession(latestSession)
+      for (const oldPath of replacedPaths) await deleteUploadedFile(oldPath, latestSession.access_token).catch(() => {})
+      setAbout(mergeAbout(payload))
+      setBrandingFiles({})
+      setNotice('Brand logos saved. They will update across the public website.')
+    } catch (e) { setError(e instanceof Error ? e.message : 'Unable to save the brand logos.') }
     finally { setBusy(false) }
   }
 
@@ -634,6 +672,8 @@ export default function AdminDashboard({ initialTrips, initialMemories }: { init
       ? 'Travel memories'
       : section === 'about'
       ? 'About section'
+      : section === 'branding'
+      ? 'Branding & logos'
       : 'Testimonials & Sections'
   const activeCopy = about[aboutLang]
 
@@ -642,6 +682,7 @@ export default function AdminDashboard({ initialTrips, initialMemories }: { init
       <button className={section === 'trips' ? 'is-active' : ''} onClick={() => { setSection('trips'); setQuery(''); setError(''); setNotice('') }}>Destinations & MICE</button>
       <button className={section === 'memories' ? 'is-active' : ''} onClick={() => { setSection('memories'); setQuery(''); setError(''); setNotice('') }}>Travel memories</button>
       <button className={section === 'about' ? 'is-active' : ''} onClick={() => { setSection('about'); setQuery(''); setError(''); setNotice('') }}>About section</button>
+      <button className={section === 'branding' ? 'is-active' : ''} onClick={() => { setSection('branding'); setQuery(''); setError(''); setNotice('') }}>Branding & logos</button>
       <button className={section === 'testimonials' ? 'is-active' : ''} onClick={() => { setSection('testimonials'); setQuery(''); setError(''); setNotice('') }}>Testimonials</button>
     </nav>
     {section === 'trips' ? <div className="admin-layout"><section className="admin-list"><div className="admin-list__top"><div><span className="admin-kicker">Tour library · lower sort numbers appear first</span><h2>{combinedRows.length} destinations</h2></div><button className="admin-primary" onClick={startNew}>＋ Add destination</button></div>
@@ -675,7 +716,39 @@ export default function AdminDashboard({ initialTrips, initialMemories }: { init
       <label className="admin-toggle"><input type="checkbox" checked={memoryForm.published} onChange={e => setMemoryForm(current => ({ ...current, published: e.target.checked }))} /><span><strong>Show on Travel Memories page</strong><small>Hidden videos stay in this dashboard.</small></span></label>
       {error && <div className="admin-message is-error" role="alert">{error}</div>}{notice && <div className="admin-message" role="status">{notice}</div>}
       <button className="admin-primary admin-save" disabled={busy}>{busy ? 'Saving…' : 'Save video'}</button>
-    </form></div> : section === 'about' ? <form className="admin-editor" onSubmit={handleSaveAbout} style={{ maxWidth: '980px', margin: '0 auto' }}>
+    </form></div> : section === 'branding' ? <form className="admin-editor" onSubmit={handleSaveBranding} style={{ maxWidth: '980px', margin: '0 auto' }}>
+      <div className="admin-editor__heading">
+        <div><span className="admin-kicker">One update · all logo placements</span><h2>Branding & logos</h2><small>Upload the emblem and wordmark here. Saved changes flow through the header, footer, popup, loader and browser tab.</small></div>
+      </div>
+      <div className="admin-fields admin-fields--two">
+        {brandingSlots.map(slot => {
+          const selectedFile = brandingFiles[slot.key]
+          const previewUrl = selectedFile ? URL.createObjectURL(selectedFile) : getPublicFile(about.branding[slot.key])
+          const isDefault = about.branding[slot.key] === defaultAbout.branding[slot.key] && !selectedFile
+          return <section key={slot.key} style={cardBoxStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+              <strong>{slot.title}</strong>
+              {!isDefault && <button type="button" className="admin-delete" disabled={busy} onClick={() => {
+                setAbout(current => ({ ...current, branding: { ...current.branding, [slot.key]: defaultAbout.branding[slot.key] } }))
+                setBrandingFiles(current => { const next = { ...current }; delete next[slot.key]; return next })
+              }}>Reset logo</button>}
+            </div>
+            <small style={{ display: 'block', opacity: 0.75, margin: '6px 0 10px' }}>{slot.hint}</small>
+            <div style={{ height: '150px', display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: '8px', background: '#f3f1e9', marginBottom: '10px' }}>
+              <img src={previewUrl} alt={slot.title} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} onError={event => { event.currentTarget.style.visibility = 'hidden' }} />
+            </div>
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/avif" onChange={event => {
+              const file = event.target.files?.[0]
+              setBrandingFiles(current => { const next = { ...current }; if (file) next[slot.key] = file; else delete next[slot.key]; return next })
+            }} />
+            <small style={{ display: 'block', marginTop: '6px' }}>{selectedFile ? `Ready: ${selectedFile.name}` : 'Choose a PNG, JPG, WebP or AVIF image.'}</small>
+          </section>
+        })}
+      </div>
+      {error && <div className="admin-message is-error" role="alert">{error}</div>}
+      {notice && <div className="admin-message" role="status">{notice}</div>}
+      <button className="admin-primary admin-save" disabled={busy}>{busy ? 'Saving…' : 'Save logos'}</button>
+    </form> : section === 'about' ? <form className="admin-editor" onSubmit={handleSaveAbout} style={{ maxWidth: '980px', margin: '0 auto' }}>
       <div className="admin-editor__heading">
         <div>
           <span className="admin-kicker">Edit live website content</span>

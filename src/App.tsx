@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import AdminDashboard, { createAdminSeed } from './AdminDashboard'
 import { defaultAbout, type AboutContent, type AboutSection } from './lib/about'
 import {
@@ -19,6 +19,7 @@ type Page = 'home' | 'destinations' | 'about' | 'contact' | 'memories' | 'admin'
 
 const COMPANY = { phoneDisplay: '+91 98221 76664', phone: '+919822176664', whatsapp: '919822176664' }
 const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${encodeURI(path.replace(/^\/+/, ''))}`
+const BrandingContext = createContext(defaultAbout.branding)
 
 const img = {
   hero: 'https://images.unsplash.com/photo-1506461883276-594a12b11cf3?auto=format&fit=crop&w=1800&q=88',
@@ -264,9 +265,10 @@ function Link({ page, className = '', children, onClick }: { page: Page; classNa
 function Arrow() { return <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg> }
 
 function Brand({ compact = false, footer = false }: { compact?: boolean; footer?: boolean }) {
+  const branding = useContext(BrandingContext)
   return <Link page="home" className={`brand ${compact ? 'brand--compact' : ''}`}>
-    <span className="brand__mark"><img src={assetUrl('assets/client-logo.png')} alt="" /></span>
-    {!footer && <img className="brand__wordmark" src={assetUrl('assets/arth-group-wordmark-client.png')} alt="Arth Group" />}
+    <span className="brand__mark"><img src={getPublicFile(branding.emblem)} alt="" /></span>
+    {!footer && <img className="brand__wordmark" src={getPublicFile(branding.wordmark)} alt="Arth Group" />}
   </Link>
 }
 
@@ -478,6 +480,10 @@ function About({ language }: { language: Language }) {
             ...defaultAbout.photos,
             ...savedAbout.photos,
           },
+          branding: {
+            ...defaultAbout.branding,
+            ...savedAbout.branding,
+          },
         })
       }
       setCustomSections(sections)
@@ -650,6 +656,7 @@ const emptyTripEnquiry = (): TripEnquiry => ({
 })
 
 function TripPlanner({ language, onClose }: { language: Language; onClose: () => void }) {
+  const branding = useContext(BrandingContext)
   const mr = language === 'mr'
   const [step, setStep] = useState(1)
   const [trip, setTrip] = useState<TripEnquiry>(emptyTripEnquiry)
@@ -729,7 +736,7 @@ function TripPlanner({ language, onClose }: { language: Language; onClose: () =>
       <aside className="trip-planner__story">
         <img src={assetUrl('assets/International/thumbnails/cambodia-vietnam.jpg')} alt="" />
         <div className="trip-planner__story-shade" />
-        <div className="trip-planner__story-copy"><div className="trip-planner__brand"><img src={assetUrl('assets/client-logo.png')} alt="" /></div>
+        <div className="trip-planner__story-copy"><div className="trip-planner__brand"><img src={getPublicFile(branding.emblem)} alt="" /></div>
           <span className="trip-planner__story-kicker">{mr ? 'विचारपूर्वक प्रवास' : 'THOUGHTFUL TRAVEL, MADE PERSONAL'}</span>
           <h3>{mr ? 'तुमच्या पुढच्या प्रवासाची सुरुवात इथून.' : 'A good journey starts with what matters to you.'}</h3>
           <ol>{copy.titles.map((title, index) => <li className={step === index + 1 ? 'is-current' : step > index + 1 ? 'is-done' : ''} key={title}><span>{String(index + 1).padStart(2, '0')}</span><b>{title}</b></li>)}</ol>
@@ -803,6 +810,7 @@ export default function App() {
   const [page, setPage] = useState<Page>(getPage)
   const [managedTrips, setManagedTrips] = useState<ManagedTrip[]>([])
   const [managedMemories, setManagedMemories] = useState<ManagedMemory[]>([])
+  const [branding, setBranding] = useState(defaultAbout.branding)
   const [language, setLanguageState] = useState<Language>(() => localStorage.getItem('earther-language') === 'mr' ? 'mr' : 'en')
   const [showLoader, setShowLoader] = useState(true)
   const [showTripPlanner, setShowTripPlanner] = useState(false)
@@ -859,6 +867,27 @@ export default function App() {
     Promise.all([fetchPublishedTrips(), fetchMemories()]).then(([trips, videos]) => { setManagedTrips(trips); setManagedMemories(videos) }).catch(error => console.error('Could not load managed travel content:', error))
   }, [])
   useEffect(() => {
+    let active = true
+    fetchAboutContent().then(savedAbout => {
+      if (active && savedAbout?.branding) setBranding({ ...defaultAbout.branding, ...savedAbout.branding })
+    }).catch(error => console.error('Could not load site branding:', error))
+    return () => { active = false }
+  }, [])
+  useEffect(() => {
+    const emblemUrl = getPublicFile(branding.emblem)
+    if (!emblemUrl) return
+    document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute('href', emblemUrl)
+    document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.setAttribute('content', emblemUrl)
+    const schema = document.querySelector<HTMLScriptElement>('script[type="application/ld+json"]')
+    if (schema?.textContent) {
+      try {
+        const data = JSON.parse(schema.textContent)
+        for (const item of data['@graph'] ?? []) if (item['@type'] === 'Organization') item.logo = emblemUrl
+        schema.textContent = JSON.stringify(data)
+      } catch { /* Keep the static schema when it cannot be parsed. */ }
+    }
+  }, [branding])
+  useEffect(() => {
     const timer = window.setTimeout(() => setShowLoader(false), 1000)
     return () => window.clearTimeout(timer)
   }, [])
@@ -883,13 +912,13 @@ export default function App() {
   })
   const memoriesForDisplay = mergeManagedMemories(adminInitialMemories.map(memory => ({ ...memory, video_path: `site-assets:${memory.video_path}`, published: true })), managedMemories)
   if (page === 'admin') return <AdminDashboard initialTrips={adminInitialTrips} initialMemories={adminInitialMemories.map(memory => ({ ...memory, video_path: `site-assets:${memory.video_path}`, published: true }))} />
-  return <>
+  return <BrandingContext.Provider value={branding}><>
     <div className="site-shell"><Header language={language} setLanguage={setLanguage} page={page} />
       {page === 'home' && <Home language={language} onPlan={openTripPlanner} />}{page === 'destinations' && <Destinations language={language} managedTrips={managedTrips} />}{page === 'about' && <About language={language} />}{page === 'contact' && <Contact language={language} />}{page === 'memories' && <Memories language={language} memories={memoriesForDisplay} />}
       <Footer language={language} />
     </div>
     <button className="trip-planner-launch" type="button" onClick={openTripPlanner}><span aria-hidden="true">✦</span>{content[language].planTrip}</button>
     {showTripPlanner && <TripPlanner language={language} onClose={closeTripPlanner} />}
-    {showLoader && <div className="site-loader" role="status" aria-label="Loading Arth Group"><div className="site-loader__mark"><img src={assetUrl('assets/client-logo.png')} alt="Arth Group emblem" /></div><img className="site-loader__wordmark" src={assetUrl('assets/arth-group-wordmark-client.png')} alt="Arth Group" /><span className="site-loader__line" /></div>}
-  </>
+    {showLoader && <div className="site-loader" role="status" aria-label="Loading Arth Group"><div className="site-loader__mark"><img src={getPublicFile(branding.emblem)} alt="Arth Group emblem" /></div><img className="site-loader__wordmark" src={getPublicFile(branding.wordmark)} alt="Arth Group" /><span className="site-loader__line" /></div>}
+  </></BrandingContext.Provider>
 }

@@ -132,7 +132,7 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
       const html = fs.readFileSync(htmlPath, 'utf8')
       const siteUrl = (config.siteUrl ?? 'https://www.arthtravels.com/').replace(/\/?$/, '/')
       const escapeAttribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
-      const setMetaContent = (document: string, selector: string, value: string) => document.replace(selector, (_match, prefix: string) => `${prefix}${escapeAttribute(value)}\">`)
+      const setMetaContent = (document: string, selector: RegExp, value: string) => document.replace(selector, (_match, prefix: string) => `${prefix}${escapeAttribute(value)}\">`)
       for (const page of config.seoPages ?? []) {
         const slug = page.path.replace(/^\/+|\/+$/g, '')
         if (!/^[a-z0-9-]+$/i.test(slug)) continue

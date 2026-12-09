@@ -16,6 +16,7 @@ export type AboutContent = {
   en: AboutCopy
   mr: AboutCopy
   photos: { main: string; second: string; third: string }
+  branding: { emblem: string; wordmark: string }
 }
 
 export type AboutSection = {
@@ -65,6 +66,10 @@ export const defaultAbout: AboutContent = {
     main: 'site-assets:assets/founder photos/anand-dave.jpg',
     second: 'site-assets:assets/founder photos/3.jpg',
     third: 'site-assets:assets/founder photos/5.jpg',
+  },
+  branding: {
+    emblem: 'site-assets:assets/client-logo.png',
+    wordmark: 'site-assets:assets/arth-group-wordmark-client.png',
   },
 }
 
