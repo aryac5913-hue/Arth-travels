@@ -54,6 +54,8 @@ react(),
 type FigmaSiteConfiguration = {
   title?: string
   description?: string
+  siteUrl?: string
+  seoPages?: Array<{ path: string; title: string; description: string }>
   language?: string
   robots?: {
     index?: boolean
@@ -113,14 +115,39 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
         res.end(robotsTxt)
       })
     },
-    generateBundle() {
-      if (!robotsTxt) return
+    generateBundle(_options, bundle) {
+      if (robotsTxt) {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'robots.txt',
+          source: robotsTxt,
+        })
+      }
 
-      this.emitFile({
-        type: 'asset',
-        fileName: 'robots.txt',
-        source: robotsTxt,
-      })
+    },
+    writeBundle(outputOptions) {
+      const outputDir = path.resolve(outputOptions.dir ?? path.resolve(__dirname, 'dist'))
+      const htmlPath = path.join(outputDir, 'index.html')
+      if (!fs.existsSync(htmlPath)) return
+      const html = fs.readFileSync(htmlPath, 'utf8')
+      const siteUrl = (config.siteUrl ?? 'https://www.arthtravels.com/').replace(/\/?$/, '/')
+      const escapeAttribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+      const setMetaContent = (document: string, selector: string, value: string) => document.replace(selector, (_match, prefix: string) => `${prefix}${escapeAttribute(value)}\">`)
+      for (const page of config.seoPages ?? []) {
+        const slug = page.path.replace(/^\/+|\/+$/g, '')
+        if (!/^[a-z0-9-]+$/i.test(slug)) continue
+        const canonical = new URL(`${slug}/`, siteUrl).toString()
+        let pageHtml = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtmlText(page.title)}</title>`)
+        pageHtml = setMetaContent(pageHtml, /(<meta name="description" content=")[^"]*(">)/, page.description)
+        pageHtml = setMetaContent(pageHtml, /(<meta property="og:title" content=")[^"]*(">)/, page.title)
+        pageHtml = setMetaContent(pageHtml, /(<meta property="og:description" content=")[^"]*(">)/, page.description)
+        pageHtml = pageHtml.replace(/(<link rel="canonical" href=")[^"]*("\s*\/>)/, `$1${canonical}$2`)
+        pageHtml = pageHtml.replace(/(<meta property="og:url" content=")[^"]*("\s*\/?>)/, `$1${canonical}$2`)
+        pageHtml = pageHtml.replace(/href="assets\//g, 'href="/assets/')
+        const pagePath = path.join(outputDir, slug, 'index.html')
+        fs.mkdirSync(path.dirname(pagePath), { recursive: true })
+        fs.writeFileSync(pagePath, pageHtml)
+      }
     },
     transformIndexHtml: {
       order: 'pre',
@@ -152,7 +179,6 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
         if (socialImage) {
           tags.push(
             { tag: 'meta', attrs: { property: 'og:image', content: socialImage }, injectTo: 'head' },
-            { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' }, injectTo: 'head' },
             { tag: 'meta', attrs: { name: 'twitter:image', content: socialImage }, injectTo: 'head' },
           )
         }

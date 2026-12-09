@@ -249,12 +249,17 @@ function mergeManagedTrips(defaults: ItineraryTrip[], managed: ManagedTrip[], ca
 }
 
 function getPage(): Page {
-  const page = window.location.hash.replace('#/', '') as Page
+  const basePath = import.meta.env.BASE_URL
+  const cleanPath = basePath.startsWith('/') && basePath !== '/'
+    ? window.location.pathname.replace(basePath, '').split('/').filter(Boolean)[0]
+    : window.location.pathname.split('/').filter(Boolean)[0]
+  const page = (cleanPath || window.location.hash.replace('#/', '')) as Page
   return ['home', 'destinations', 'about', 'contact', 'memories', 'admin'].includes(page) ? page : 'home'
 }
 
 function Link({ page, className = '', children, onClick }: { page: Page; className?: string; children: React.ReactNode; onClick?: () => void }) {
-  return <a className={className} href={`#/${page}`} onClick={() => { onClick?.(); if (page === 'destinations' || page === 'home') window.dispatchEvent(new Event('arth:open-trip-planner')) }}>{children}</a>
+  const href = import.meta.env.BASE_URL.startsWith('/Arth-travels/') ? `${import.meta.env.BASE_URL}#/${page}` : page === 'home' ? '/' : `/${page}/`
+  return <a className={className} href={href} onClick={() => { onClick?.(); if (page === 'destinations' || page === 'home') window.dispatchEvent(new Event('arth:open-trip-planner')) }}>{children}</a>
 }
 function Arrow() { return <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg> }
 
@@ -803,6 +808,43 @@ export default function App() {
   const [showTripPlanner, setShowTripPlanner] = useState(false)
   const openTripPlanner = useCallback(() => setShowTripPlanner(true), [])
   const closeTripPlanner = useCallback(() => setShowTripPlanner(false), [])
+  useEffect(() => {
+    const metadata: Record<Page, { title: string; description: string }> = language === 'mr' ? {
+      home: { title: 'Arth Travels | भारत आणि आंतरराष्ट्रीय सहली', description: 'Arth Travels सोबत देशांतर्गत, आंतरराष्ट्रीय, तीर्थयात्रा आणि कॉर्पोरेट सहलींचे नियोजन करा. इंग्रजी व मराठी प्रवास कार्यक्रम पाहा.' },
+      destinations: { title: 'सहल आणि प्रवास कार्यक्रम | Arth Travels', description: 'भारत आणि परदेशातील पर्यटनस्थळे, देशांतर्गत सहली, आंतरराष्ट्रीय पॅकेज, तीर्थयात्रा आणि उपलब्ध प्रवास कार्यक्रम पाहा.' },
+      about: { title: 'Arth Travels बद्दल | प्रवास आणि स्थानिक इतिहास', description: 'Arth Travels ची कथा जाणून घ्या—काळजीपूर्वक आखलेल्या सहली, स्थानिक वारसा आणि प्रत्येक ठिकाणामागील इतिहासासह.' },
+      contact: { title: 'Arth Travels शी संपर्क साधा | पुढची सहल आखा', description: 'तुमच्या पुढच्या देशांतर्गत किंवा आंतरराष्ट्रीय सहलीसाठी Arth Travels शी फोन किंवा WhatsApp वर संपर्क साधा.' },
+      memories: { title: 'प्रवासाच्या आठवणी | Arth Travels', description: 'Arth Travels च्या सहलींमधील प्रवास व्हिडिओ आणि सुंदर आठवणी पाहा.' },
+      admin: { title: 'Admin | Arth Travels', description: 'Arth Travels website administration.' },
+    } : {
+      home: { title: 'Arth Travels | India & International Tour Packages', description: 'Plan domestic, international, pilgrimage and MICE trips with Arth Travels. Explore India and overseas tour packages with thoughtful itineraries in English and Marathi.' },
+      destinations: { title: 'Tour Packages & Itineraries in India and Abroad | Arth Travels', description: 'Explore domestic destinations, international tour packages, pilgrimage routes and available day-by-day itineraries from Arth Travels.' },
+      about: { title: 'About Arth Travels | Thoughtful Travel & Local History', description: 'Learn about Arth Travels and its approach to thoughtful journeys, local heritage and the stories behind the places you visit.' },
+      contact: { title: 'Contact Arth Travels | Plan Your Next Trip', description: 'Contact Arth Travels by phone or WhatsApp to discuss your next domestic, international, pilgrimage or corporate trip.' },
+      memories: { title: 'Travel Memories | Arth Travels', description: 'Watch travel videos and browse journey memories from Arth Travels trips across India and beyond.' },
+      admin: { title: 'Admin | Arth Travels', description: 'Arth Travels website administration.' },
+    }
+    const current = metadata[page]
+    document.title = current.title
+    document.documentElement.lang = language
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]')
+    description?.setAttribute('content', current.description)
+    const ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]')
+    ogTitle?.setAttribute('content', current.title)
+    const ogDescription = document.querySelector<HTMLMetaElement>('meta[property="og:description"]')
+    ogDescription?.setAttribute('content', current.description)
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    const pageUrl = new URL(page === 'home' ? '/' : `/${page}/`, 'https://www.arthtravels.com/').toString()
+    canonical?.setAttribute('href', pageUrl)
+    document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.setAttribute('content', pageUrl)
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
+    if (page === 'admin') {
+      const adminRobots = robots ?? document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'robots' }))
+      adminRobots.setAttribute('content', 'noindex, nofollow')
+    } else if (robots) {
+      robots.remove()
+    }
+  }, [page, language])
   useEffect(() => {
     const update = () => { const nextPage = getPage(); setPage(nextPage); if (nextPage === 'destinations' || nextPage === 'home') setShowTripPlanner(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }
     addEventListener('hashchange', update); return () => removeEventListener('hashchange', update)

@@ -1,8 +1,21 @@
 {
-  "title": "Arth Travels — Thoughtful Journeys",
-  "description": "Explore travel destinations, learn about Arth Travels, and browse customer memories, with easy contact options and English or Marathi navigation.",
+  "title": "Arth Travels | India & International Tour Packages",
+  "description": "Plan domestic, international, pilgrimage and MICE trips with Arth Travels. Explore India and overseas tour packages with thoughtful itineraries in English and Marathi.",
+  "siteUrl": "https://www.arthtravels.com/",
+  "seoPages": [
+    { "path": "destinations", "title": "Tour Packages & Itineraries in India and Abroad | Arth Travels", "description": "Explore domestic destinations, international tour packages, pilgrimage routes and available day-by-day itineraries from Arth Travels." },
+    { "path": "about", "title": "About Arth Travels | Thoughtful Travel & Local History", "description": "Learn about Arth Travels and its approach to thoughtful journeys, local heritage and the stories behind the places you visit." },
+    { "path": "contact", "title": "Contact Arth Travels | Plan Your Next Trip", "description": "Contact Arth Travels by phone or WhatsApp to discuss your next domestic, international, pilgrimage or corporate trip." },
+    { "path": "memories", "title": "Travel Memories | Arth Travels", "description": "Watch travel videos and browse journey memories from Arth Travels trips across India and beyond." }
+  ],
   "icons": {
     "icon": "assets/client-logo.png"
+  },
+  "openGraph": {
+    "image": "https://www.arthtravels.com/assets/client-logo.png"
+  },
+  "customScripts": {
+    "headEnd": "<link rel=\"canonical\" href=\"https://www.arthtravels.com/\" /><meta property=\"og:type\" content=\"website\" /><meta property=\"og:url\" content=\"https://www.arthtravels.com/\" /><meta property=\"og:site_name\" content=\"Arth Travels\" /><meta name=\"twitter:card\" content=\"summary_large_image\" /><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"WebSite\",\"@id\":\"https://www.arthtravels.com/#website\",\"url\":\"https://www.arthtravels.com/\",\"name\":\"Arth Travels\",\"inLanguage\":[\"en\",\"mr\"]},{\"@type\":\"Organization\",\"@id\":\"https://www.arthtravels.com/#organization\",\"name\":\"Arth Travels\",\"url\":\"https://www.arthtravels.com/\",\"logo\":\"https://www.arthtravels.com/assets/client-logo.png\",\"telephone\":\"+91-98221-76664\",\"description\":\"Domestic, international, pilgrimage and corporate travel planning with English and Marathi itinerary support.\",\"knowsAbout\":[\"Domestic tours in India\",\"International tour packages\",\"Pilgrimage tours\",\"Corporate travel planning\"]}]}</script>"
   },
   "robots": {
     "index": true
