@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminDashboard, { createAdminSeed } from './AdminDashboard'
 import { defaultAbout, type AboutContent, type AboutSection } from './lib/about'
 import {
@@ -45,7 +45,7 @@ const content = {
     eyebrow: 'Thoughtful journeys, beautifully planned',
     heroTitle: 'Your Journey, Our Passion.',
     heroText: 'We turn the places on your wish list into journeys you will always remember—planned with care, warmth, and local insight.',
-    explore: 'Explore destinations', memoriesLink: 'View travel memories',
+    explore: 'Explore destinations', memoriesLink: 'View travel memories', planTrip: 'Plan a trip',
     introKicker: 'Welcome to Arth Travels', introTitle: 'Thoughtful travel, made simple.',
     introText: 'Tell us what you want to experience. We’ll shape the journey around you, from the first idea to the final stop.',
     videoKicker: 'Travel moments', videoTitle: 'Joy looks good from here.',
@@ -100,7 +100,7 @@ const content = {
     eyebrow: 'सुंदर नियोजन, मनापासून प्रवास',
     heroTitle: 'तुमचा प्रवास, आमची आवड.',
     heroText: 'तुमच्या इच्छा यादीतील ठिकाणांना आम्ही प्रेमळ नियोजन, स्थानिक माहिती आणि काळजीपूर्वक अविस्मरणीय प्रवासात रूपांतरित करतो.',
-    explore: 'पर्यटनस्थळे पाहा', memoriesLink: 'प्रवासाच्या आठवणी पाहा',
+    explore: 'पर्यटनस्थळे पाहा', memoriesLink: 'प्रवासाच्या आठवणी पाहा', planTrip: 'सहल आखा',
     introKicker: 'Arth Travels मध्ये स्वागत आहे', introTitle: 'विचारपूर्वक प्रवास, सहज नियोजन.',
     introText: 'तुम्हाला काय अनुभवायचे आहे ते सांगा. तुमच्या आवडीनुसार आम्ही प्रवास आखू—पहिल्या कल्पनेपासून शेवटच्या ठिकाणापर्यंत.',
     videoKicker: 'प्रवासातील क्षण', videoTitle: 'आनंदाचे क्षण, आठवणींची साथ.',
@@ -254,7 +254,7 @@ function getPage(): Page {
 }
 
 function Link({ page, className = '', children, onClick }: { page: Page; className?: string; children: React.ReactNode; onClick?: () => void }) {
-  return <a className={className} href={`#/${page}`} onClick={onClick}>{children}</a>
+  return <a className={className} href={`#/${page}`} onClick={() => { onClick?.(); if (page === 'destinations' || page === 'home') window.dispatchEvent(new Event('arth:open-trip-planner')) }}>{children}</a>
 }
 function Arrow() { return <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg> }
 
@@ -341,7 +341,7 @@ function TravelVideoCarousel({ language }: { language: Language }) {
   </div>
 }
 
-function Home({ language }: { language: Language }) {
+function Home({ language, onPlan }: { language: Language; onPlan: () => void }) {
   const t = content[language]
   return <main>
     <section className="hero">
@@ -623,6 +623,148 @@ function Contact({ language }: { language: Language }) {
   </section></main>
 }
 
+type TripEnquiry = {
+  destination: string
+  customDestination: string
+  month: string
+  days: number
+  adults: number
+  children: number
+  infants: number
+  tripType: string
+  budget: number
+  name: string
+  phone: string
+  email: string
+  whatsappUpdates: boolean
+}
+
+const emptyTripEnquiry = (): TripEnquiry => ({
+  destination: '', customDestination: '', month: '', days: 7, adults: 2, children: 0, infants: 0,
+  tripType: '', budget: 75000, name: '', phone: '', email: '', whatsappUpdates: true,
+})
+
+function TripPlanner({ language, onClose }: { language: Language; onClose: () => void }) {
+  const mr = language === 'mr'
+  const [step, setStep] = useState(1)
+  const [trip, setTrip] = useState<TripEnquiry>(emptyTripEnquiry)
+  const [error, setError] = useState('')
+  const dialogRef = useRef<HTMLElement>(null)
+  const copy = mr ? {
+    label: 'तुमचा प्रवास आखा', close: 'बंद करा', step: 'टप्पा', of: 'पैकी',
+    titles: ['कुठे जायचे आहे?', 'तुमच्या प्रवासाबद्दल सांगा', 'तुमच्याशी कसे संपर्क साधू?'],
+    hints: ['ठिकाण निवडा किंवा तुमची कल्पना सांगा', 'तुमच्या आवडीनुसार सहलीचे नियोजन करू', 'आमची ट्रॅव्हल टीम तुमच्याशी संपर्क करेल'],
+    destination: 'पर्यटनस्थळ', exploring: 'अजून ठरवलेले नाही', other: 'किंवा ठिकाण लिहा…', month: 'प्रवासाचा महिना', days: 'दिवस',
+    people: 'प्रवासी', adults: 'प्रौढ', children: 'मुले', infants: 'लहान मुले', type: 'सहलीचा प्रकार',
+    types: ['जोडपे', 'कुटुंब', 'मित्र', 'एकट्याने', 'कॉर्पोरेट', 'तीर्थयात्रा'], budget: 'प्रति व्यक्ती अंदाजे बजेट',
+    name: 'पूर्ण नाव', phone: 'मोबाइल नंबर', email: 'ईमेल (पर्यायी)', updates: 'WhatsApp वर सहलीचे अपडेट्स पाठवा',
+    back: 'मागे', next: 'पुढे', submit: 'WhatsApp वर विनंती पाठवा', privacy: 'काही पेमेंट नाही · तुमची माहिती खाजगी राहील',
+    required: 'पुढे जाण्यासाठी ठिकाण निवडा किंवा लिहा.', contactRequired: 'कृपया तुमचे नाव आणि १० अंकी मोबाइल नंबर भरा.',
+    message: 'नमस्कार Arth Travels! मला सहलीचे नियोजन करायचे आहे:',
+  } : {
+    label: 'Plan your journey', close: 'Close trip planner', step: 'Step', of: 'of',
+    titles: ['Where would you like to go?', 'Tell us about your trip', 'How can we reach you?'],
+    hints: ['Choose a place or share what you have in mind', 'We’ll shape the trip around your travel style', 'Our travel team will get in touch with you'],
+    destination: 'Choose a destination', exploring: 'Still exploring', other: 'Or type any destination…', month: 'Departure month', days: 'Trip length',
+    people: 'Travellers', adults: 'Adults', children: 'Children', infants: 'Infants', type: 'Travel style',
+    types: ['Couple', 'Family', 'Friends', 'Solo', 'Corporate', 'Pilgrimage'], budget: 'Approx. budget per person',
+    name: 'Full name', phone: 'Mobile number', email: 'Email (optional)', updates: 'Send trip updates on WhatsApp',
+    back: 'Back', next: 'Continue', submit: 'Send enquiry on WhatsApp', privacy: 'No payment needed · Your details stay private',
+    required: 'Choose or enter a destination to continue.', contactRequired: 'Please enter your name and a 10-digit mobile number.',
+    message: 'Hello Arth Travels! I’d like help planning a trip:',
+  }
+  const destinations = [
+    { trip: domesticTrips.find(item => item.id === 'andaman'), badge: mr ? 'बेटे' : 'ISLANDS' },
+    { trip: domesticTrips.find(item => item.id === 'leh-ladakh'), badge: mr ? 'हिमालय' : 'HIMALAYA' },
+    { trip: domesticTrips.find(item => item.id === 'kerala-rameshwaram-madurai'), badge: mr ? 'दक्षिण भारत' : 'SOUTH INDIA' },
+    { trip: internationalTrips.find(item => item.id === 'dubai'), badge: mr ? 'आंतरराष्ट्रीय' : 'INTERNATIONAL' },
+    { trip: internationalTrips.find(item => item.id === 'vietnam'), badge: mr ? 'आंतरराष्ट्रीय' : 'INTERNATIONAL' },
+    { trip: pilgrimageTrips.find(item => item.id === 'kashi-prayagraj-ayodhya'), badge: mr ? 'तीर्थयात्रा' : 'PILGRIMAGE' },
+  ].filter((item): item is { trip: ItineraryTrip; badge: string } => Boolean(item.trip))
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+    dialogRef.current?.focus()
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', onKeyDown) }
+  }, [onClose])
+  const update = <K extends keyof TripEnquiry>(key: K, value: TripEnquiry[K]) => setTrip(current => ({ ...current, [key]: value }))
+  const chosenDestination = trip.destination === 'custom' ? trip.customDestination.trim() : trip.destination === 'exploring' ? copy.exploring : trip.destination
+  const continueStep = () => {
+    if (step === 1 && !chosenDestination) { setError(copy.required); return }
+    setError(''); setStep(current => Math.min(3, current + 1))
+  }
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!trip.name.trim() || !/^\d{10}$/.test(trip.phone.replace(/\D/g, ''))) { setError(copy.contactRequired); return }
+    const tripDetails = [
+      `• ${mr ? 'ठिकाण' : 'Destination'}: ${chosenDestination}`,
+      `• ${mr ? 'प्रवासाचा महिना' : 'Departure'}: ${trip.month || (mr ? 'लवचिक' : 'Flexible')}`,
+      `• ${mr ? 'कालावधी' : 'Duration'}: ${trip.days} ${mr ? 'दिवस' : 'days'}`,
+    ].join('\n')
+    const travellerDetails = [
+      `• ${mr ? 'प्रवासी' : 'Travellers'}: ${trip.adults} ${mr ? 'प्रौढ' : 'adults'}, ${trip.children} ${mr ? 'मुले' : 'children'}, ${trip.infants} ${mr ? 'लहान मुले' : 'infants'}`,
+      `• ${mr ? 'सहलीचा प्रकार' : 'Travel style'}: ${trip.tripType || (mr ? 'लवचिक' : 'Flexible')}`,
+      `• ${mr ? 'अंदाजे बजेट' : 'Budget'}: ₹${trip.budget.toLocaleString('en-IN')} ${mr ? 'प्रति व्यक्ती' : 'per person'}`,
+    ].join('\n')
+    const contactDetails = [
+      `• ${mr ? 'नाव' : 'Name'}: ${trip.name.trim()}`,
+      `• ${mr ? 'मोबाइल' : 'Mobile'}: +91 ${trip.phone.replace(/\D/g, '')}`,
+      ...(trip.email.trim() ? [`• Email: ${trip.email.trim()}`] : []),
+      `• ${mr ? 'WhatsApp अपडेट्स' : 'WhatsApp updates'}: ${trip.whatsappUpdates ? (mr ? 'होय' : 'Yes') : (mr ? 'नाही' : 'No')}`,
+    ].join('\n')
+    const message = `✦ *ARTH TRAVELS — ${mr ? 'सहल चौकशी' : 'TRIP ENQUIRY'}*\n━━━━━━━━━━━━━━━━━━\n\n*${mr ? 'सहलीचा तपशील' : 'TRIP DETAILS'}*\n${tripDetails}\n\n*${mr ? 'प्रवासी आणि बजेट' : 'TRAVELLERS & BUDGET'}*\n${travellerDetails}\n\n*${mr ? 'संपर्क तपशील' : 'CONTACT DETAILS'}*\n${contactDetails}\n\n${mr ? 'कृपया योग्य प्रवास कार्यक्रम आणि खर्चाचा अंदाज पाठवा. धन्यवाद!' : 'Please suggest a suitable itinerary and share the quotation. Thank you!'}`
+    window.open(`https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
+    onClose()
+  }
+  const Counter = ({ label, field }: { label: string; field: 'adults' | 'children' | 'infants' }) => <div className="trip-planner__counter"><span>{label}</span><div><button type="button" aria-label={`Decrease ${label}`} onClick={() => update(field, Math.max(field === 'adults' ? 1 : 0, trip[field] - 1))}>−</button><output>{trip[field]}</output><button type="button" aria-label={`Increase ${label}`} onClick={() => update(field, trip[field] + 1)}>+</button></div></div>
+  return <div className="trip-planner__backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
+    <section className="trip-planner" role="dialog" aria-modal="true" aria-labelledby="trip-planner-title" tabIndex={-1} ref={dialogRef}>
+      <aside className="trip-planner__story">
+        <img src={assetUrl('assets/International/thumbnails/cambodia-vietnam.jpg')} alt="" />
+        <div className="trip-planner__story-shade" />
+        <div className="trip-planner__story-copy"><div className="trip-planner__brand"><img src={assetUrl('assets/client-logo.png')} alt="" /></div>
+          <span className="trip-planner__story-kicker">{mr ? 'विचारपूर्वक प्रवास' : 'THOUGHTFUL TRAVEL, MADE PERSONAL'}</span>
+          <h3>{mr ? 'तुमच्या पुढच्या प्रवासाची सुरुवात इथून.' : 'A good journey starts with what matters to you.'}</h3>
+          <ol>{copy.titles.map((title, index) => <li className={step === index + 1 ? 'is-current' : step > index + 1 ? 'is-done' : ''} key={title}><span>{String(index + 1).padStart(2, '0')}</span><b>{title}</b></li>)}</ol>
+          <a href={`tel:${COMPANY.phone}`}>{mr ? 'प्रवास तज्ज्ञाशी बोला' : 'Prefer to talk? Call our travel team'} <span>{COMPANY.phoneDisplay}</span></a>
+        </div>
+        <button className="trip-planner__close" type="button" onClick={onClose} aria-label={copy.close}>×</button>
+      </aside>
+      <div className="trip-planner__main">
+      <div className="trip-planner__progress" aria-hidden="true"><i style={{ width: `${step / 3 * 100}%` }} /></div>
+      <form className="trip-planner__body" onSubmit={submit}>
+        <div className="trip-planner__step">{copy.step} {step} {copy.of} 3</div>
+        <span className="trip-planner__emoji" aria-hidden="true">{['✦', '✧', '↗'][step - 1]}</span>
+        <h2 id="trip-planner-title">{copy.titles[step - 1]}</h2><p className="trip-planner__hint">{copy.hints[step - 1]}</p>
+        {step === 1 && <div className="trip-planner__fields">
+          <label className="trip-planner__label">{copy.destination}</label>
+          <div className="trip-planner__destinations">{destinations.map(({ trip: option, badge }) => <button type="button" className={trip.destination === option.en ? 'is-selected' : ''} key={option.id} onClick={() => { update('destination', option.en); setError('') }}><img src={option.thumbnail} alt="" loading="lazy" /><span className="trip-planner__destination-copy"><small>{badge}</small><b>{mr ? option.mr : option.en}</b></span></button>)}</div>
+          <label className="trip-planner__exploring"><input type="checkbox" checked={trip.destination === 'exploring'} onChange={event => { update('destination', event.target.checked ? 'exploring' : ''); setError('') }} />{copy.exploring}</label>
+          <label className="trip-planner__input trip-planner__custom"><span>⌖</span><input aria-label={copy.other} placeholder={copy.other} value={trip.destination === 'custom' ? trip.customDestination : ''} onFocus={() => update('destination', 'custom')} onChange={event => { update('customDestination', event.target.value); update('destination', 'custom'); setError('') }} /></label>
+          <div className="trip-planner__row"><label>{copy.month}<input type="month" value={trip.month} onChange={event => update('month', event.target.value)} /></label><label>{copy.days}<span className="trip-planner__day-control"><button type="button" aria-label={mr ? 'दिवस कमी करा' : 'Decrease trip length'} onClick={() => update('days', Math.max(1, trip.days - 1))}>−</button><output>{trip.days}</output><button type="button" aria-label={mr ? 'दिवस वाढवा' : 'Increase trip length'} onClick={() => update('days', Math.min(60, trip.days + 1))}>+</button></span></label></div>
+        </div>}
+        {step === 2 && <div className="trip-planner__fields">
+          <label className="trip-planner__label">{copy.people}</label><div className="trip-planner__counters"><Counter label={copy.adults} field="adults" /><Counter label={copy.children} field="children" /><Counter label={copy.infants} field="infants" /></div>
+          <label className="trip-planner__label">{copy.type}</label><div className="trip-planner__styles">{copy.types.map((label, index) => { const type = ['Couple', 'Family', 'Friends', 'Solo', 'Corporate', 'Pilgrimage'][index]; return <button type="button" key={type} className={trip.tripType === type ? 'is-selected' : ''} onClick={() => update('tripType', type)}><span>{['♡', '⌂', '✧', '↟', '▣', '✦'][index]}</span>{label}</button> })}</div>
+          <label className="trip-planner__budget">{copy.budget}<strong>₹{trip.budget >= 200000 ? '2L+' : `${Math.round(trip.budget / 1000)}K`}</strong><input type="range" min="25000" max="200000" step="5000" value={trip.budget} onChange={event => update('budget', Number(event.target.value))} /><span><small>₹25K</small><small>₹2L+</small></span></label>
+        </div>}
+        {step === 3 && <div className="trip-planner__fields trip-planner__contact">
+          <label>{copy.name}<input autoComplete="name" required value={trip.name} onChange={event => update('name', event.target.value)} placeholder={mr ? 'तुमचे नाव' : 'Your full name'} /></label>
+          <label>{copy.phone}<span className="trip-planner__phone-input"><b>🇮🇳 +91</b><input type="tel" autoComplete="tel-national" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} required value={trip.phone} onChange={event => update('phone', event.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="98765 43210" /></span></label>
+          <label>{copy.email}<input type="email" autoComplete="email" value={trip.email} onChange={event => update('email', event.target.value)} placeholder="you@email.com" /></label>
+          <label className="trip-planner__updates"><input type="checkbox" checked={trip.whatsappUpdates} onChange={event => update('whatsappUpdates', event.target.checked)} /><span>{copy.updates}</span></label>
+        </div>}
+        {error && <p className="trip-planner__error" role="alert">{error}</p>}
+        <div className="trip-planner__actions">{step > 1 && <button className="trip-planner__back" type="button" onClick={() => { setError(''); setStep(current => current - 1) }}>‹ {copy.back}</button>}{step < 3 ? <button className="trip-planner__next" type="button" onClick={continueStep}>{copy.next} <span>→</span></button> : <button className="trip-planner__next trip-planner__submit" type="submit">{copy.submit} <span>↗</span></button>}</div>
+        {step === 3 && <p className="trip-planner__privacy">♧ {copy.privacy}</p>}
+      </form>
+      </div>
+    </section>
+  </div>
+}
+
 type MemoryView = { id: string; title_en: string; title_mr: string; video_path: string; published: boolean; sort_order: number }
 
 function mergeManagedMemories(defaults: MemoryView[], saved: ManagedMemory[]): MemoryView[] {
@@ -658,9 +800,17 @@ export default function App() {
   const [managedMemories, setManagedMemories] = useState<ManagedMemory[]>([])
   const [language, setLanguageState] = useState<Language>(() => localStorage.getItem('earther-language') === 'mr' ? 'mr' : 'en')
   const [showLoader, setShowLoader] = useState(true)
+  const [showTripPlanner, setShowTripPlanner] = useState(false)
+  const openTripPlanner = useCallback(() => setShowTripPlanner(true), [])
+  const closeTripPlanner = useCallback(() => setShowTripPlanner(false), [])
   useEffect(() => {
-    const update = () => { setPage(getPage()); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+    const update = () => { const nextPage = getPage(); setPage(nextPage); if (nextPage === 'destinations' || nextPage === 'home') setShowTripPlanner(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }
     addEventListener('hashchange', update); return () => removeEventListener('hashchange', update)
+  }, [])
+  useEffect(() => {
+    const openForDestinations = () => setShowTripPlanner(true)
+    window.addEventListener('arth:open-trip-planner', openForDestinations)
+    return () => window.removeEventListener('arth:open-trip-planner', openForDestinations)
   }, [])
   useEffect(() => {
     if (!supabaseReady) return
@@ -668,6 +818,14 @@ export default function App() {
   }, [])
   useEffect(() => {
     const timer = window.setTimeout(() => setShowLoader(false), 1000)
+    return () => window.clearTimeout(timer)
+  }, [])
+  useEffect(() => {
+    if (page === 'admin') return
+    if (page === 'destinations') { setShowTripPlanner(true); return }
+    const timer = window.setTimeout(() => {
+      if (getPage() !== 'admin') setShowTripPlanner(true)
+    }, 1300)
     return () => window.clearTimeout(timer)
   }, [])
   const setLanguage = (next: Language) => { setLanguageState(next); localStorage.setItem('earther-language', next); document.documentElement.lang = next }
@@ -685,9 +843,11 @@ export default function App() {
   if (page === 'admin') return <AdminDashboard initialTrips={adminInitialTrips} initialMemories={adminInitialMemories.map(memory => ({ ...memory, video_path: `site-assets:${memory.video_path}`, published: true }))} />
   return <>
     <div className="site-shell"><Header language={language} setLanguage={setLanguage} page={page} />
-      {page === 'home' && <Home language={language} />}{page === 'destinations' && <Destinations language={language} managedTrips={managedTrips} />}{page === 'about' && <About language={language} />}{page === 'contact' && <Contact language={language} />}{page === 'memories' && <Memories language={language} memories={memoriesForDisplay} />}
+      {page === 'home' && <Home language={language} onPlan={openTripPlanner} />}{page === 'destinations' && <Destinations language={language} managedTrips={managedTrips} />}{page === 'about' && <About language={language} />}{page === 'contact' && <Contact language={language} />}{page === 'memories' && <Memories language={language} memories={memoriesForDisplay} />}
       <Footer language={language} />
     </div>
+    <button className="trip-planner-launch" type="button" onClick={openTripPlanner}><span aria-hidden="true">✦</span>{content[language].planTrip}</button>
+    {showTripPlanner && <TripPlanner language={language} onClose={closeTripPlanner} />}
     {showLoader && <div className="site-loader" role="status" aria-label="Loading Arth Group"><div className="site-loader__mark"><img src={assetUrl('assets/client-logo.png')} alt="Arth Group emblem" /></div><img className="site-loader__wordmark" src={assetUrl('assets/arth-group-wordmark-client.png')} alt="Arth Group" /><span className="site-loader__line" /></div>}
   </>
 }

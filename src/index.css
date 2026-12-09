@@ -219,3 +219,83 @@
 @media(max-width:640px){.itinerary-modal__zoom{gap:5px;padding-bottom:8px}.itinerary-modal__zoom button{min-width:34px;height:32px;padding:0 8px}.itinerary-modal__zoom .itinerary-modal__zoom-reset{font-size:10px}.founder-feature__story li{font-size:12px;line-height:1.65}}
 @media(max-width:640px){.founder-feature__story ul{grid-template-columns:1fr}.founder-feature__story li{padding:13px}}
 
+/* Arth Travels trip enquiry flow: a compact, three-step planner opened on demand. */
+.hero__actions .button--journey{border-color:rgba(255,255,255,.42);background:rgba(16,42,35,.32);color:#fff;backdrop-filter:blur(8px)}
+.trip-planner-launch{position:fixed;z-index:90;right:24px;bottom:24px;min-height:52px;padding:0 21px;display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:var(--deep);color:#fff;box-shadow:0 12px 32px rgba(16,42,35,.24);font:600 13px var(--sans);transition:transform .2s,background .2s}
+.trip-planner-launch:hover{transform:translateY(-3px);background:var(--ink)}.trip-planner-launch>span{color:#d8bd80;font-size:17px}
+.trip-planner__backdrop{position:fixed;z-index:200;inset:0;padding:24px;display:grid;place-items:center;background:rgba(10,25,20,.68);backdrop-filter:blur(7px);animation:trip-planner-fade .2s ease both}
+.trip-planner{width:min(590px,100%);max-height:min(820px,calc(100dvh - 48px));display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(255,255,255,.3);border-radius:26px;background:var(--paper);box-shadow:0 32px 100px rgba(0,0,0,.28);outline:none;animation:trip-planner-rise .24s ease both}
+.trip-planner__top{min-height:68px;padding:12px 18px;display:flex;align-items:center;gap:14px;background:var(--deep);color:#fff}.trip-planner__brand{display:flex;align-items:center;gap:9px;font:600 11px var(--sans);letter-spacing:.16em;white-space:nowrap}.trip-planner__brand img{width:36px;height:36px;border:1px solid rgba(255,255,255,.3);border-radius:50%;object-fit:cover}.trip-planner__brand b{color:#a9bea9;font-weight:500}.trip-planner__phone{margin-left:auto;color:#d8bd80;font:600 12px var(--sans);white-space:nowrap}.trip-planner__top>button{width:35px;height:35px;flex:none;border:1px solid rgba(255,255,255,.32);border-radius:50%;background:transparent;color:#fff;font-size:24px;line-height:1}
+.trip-planner__progress{height:3px;background:#e7e8de}.trip-planner__progress i{height:100%;display:block;background:#a8b99b;transition:width .25s ease}.trip-planner__body{padding:22px 30px 25px;overflow:auto;overscroll-behavior:contain}.trip-planner__step{color:var(--sage);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}.trip-planner__emoji{width:38px;height:38px;margin-top:16px;display:grid;place-items:center;border-radius:12px;background:#edf0e8;color:var(--ink);font-size:21px}.trip-planner__body h2{margin-top:12px;color:var(--ink);font:500 30px/1.13 var(--serif);letter-spacing:-.025em}.trip-planner__hint{margin-top:7px;color:var(--muted);font-size:13px;line-height:1.5}.trip-planner__fields{margin-top:23px;display:grid;gap:14px}
+.trip-planner__label,.trip-planner__row>label,.trip-planner__contact>label{display:grid;gap:8px;color:#52645a;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.trip-planner__destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.trip-planner__destinations button,.trip-planner__styles button{min-width:0;min-height:44px;padding:8px 10px;display:flex;align-items:center;justify-content:flex-start;gap:8px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#33473d;text-align:left;font:500 12px var(--sans);transition:border-color .18s,background .18s,box-shadow .18s}.trip-planner__destinations button:hover,.trip-planner__styles button:hover{border-color:var(--sage)}.trip-planner__destinations button.is-selected,.trip-planner__styles button.is-selected{border-color:var(--ink);background:#edf2ed;box-shadow:inset 0 0 0 1px var(--ink)}.trip-planner__destinations button>span{font-size:16px}.trip-planner__exploring,.trip-planner__updates{display:flex;align-items:center;gap:9px;color:#58675e;font-size:12px}.trip-planner__exploring input,.trip-planner__updates input{width:16px;height:16px;accent-color:var(--ink)}
+.trip-planner__input,.trip-planner__row input,.trip-planner__contact input{width:100%;min-width:0;min-height:45px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:13px var(--sans);letter-spacing:normal;text-transform:none}.trip-planner__input:focus-within,.trip-planner__row input:focus,.trip-planner__contact input:focus{border-color:var(--sage);outline:2px solid rgba(143,168,149,.2)}.trip-planner__custom{display:flex;align-items:center;gap:9px;color:var(--sage);font-size:19px}.trip-planner__custom input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:13px var(--sans)}.trip-planner__custom input::placeholder,.trip-planner__contact input::placeholder{color:#a2aca5}.trip-planner__row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.trip-planner__row input{display:block;margin-top:8px;color:var(--ink)}
+.trip-planner__day-control{height:45px;margin-top:8px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:#fff}.trip-planner__day-control button,.trip-planner__counter button{height:100%;border:0;background:#f0f3ee;color:var(--ink);font-size:19px}.trip-planner__day-control output,.trip-planner__counter output{color:var(--ink);text-align:center;font-size:14px;font-weight:700}.trip-planner__counters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.trip-planner__counter{display:grid;gap:7px;color:#76847b;font-size:10px}.trip-planner__counter>div{height:42px;display:grid;grid-template-columns:32px 1fr 32px;align-items:center;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:#fff}.trip-planner__counter button{font-size:17px}.trip-planner__styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.trip-planner__styles button{min-height:57px;flex-direction:column;justify-content:center;gap:3px;text-align:center;font-size:11px}.trip-planner__styles button>span{color:var(--sage);font-size:17px}
+.trip-planner__budget{display:grid;grid-template-columns:1fr auto;gap:7px;color:#52645a;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.trip-planner__budget strong{color:var(--ink);font-size:13px;letter-spacing:0}.trip-planner__budget input{grid-column:1/-1;width:100%;accent-color:var(--ink)}.trip-planner__budget>span{grid-column:1/-1;display:flex;justify-content:space-between;color:#8c9990;font-size:10px;font-weight:400;letter-spacing:0}.trip-planner__contact{gap:12px}.trip-planner__contact input{display:block;margin-top:0;font-weight:400}.trip-planner__phone-input{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:9px;padding-left:12px;border:1px solid var(--line);border-radius:10px;background:#fff}.trip-planner__phone-input b{color:#52645a;font-size:12px;letter-spacing:0;white-space:nowrap}.trip-planner__phone-input input{border:0}.trip-planner__updates{min-height:44px;padding:10px 12px;border:1px solid #d5e3dc;border-radius:10px;background:#f1f7f3}.trip-planner__error{margin-top:12px;color:#aa4938;font-size:12px}
+.trip-planner__actions{margin-top:22px;display:flex;gap:10px}.trip-planner__back,.trip-planner__next{min-height:48px;padding:0 17px;border-radius:11px;font:600 12px var(--sans)}.trip-planner__back{border:1px solid var(--line);background:transparent;color:var(--ink)}.trip-planner__next{min-width:0;flex:1;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--ink);background:var(--ink);color:#fff}.trip-planner__next:hover{background:#244b3d}.trip-planner__next>span{font-size:17px}.trip-planner__privacy{margin-top:10px;color:#849187;text-align:center;font-size:10px}
+@keyframes trip-planner-fade{from{opacity:0}to{opacity:1}}@keyframes trip-planner-rise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@media(max-width:640px){.trip-planner-launch{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));min-height:48px;padding:0 17px}.trip-planner__backdrop{padding:0;align-items:end}.trip-planner{width:100%;max-height:calc(100dvh - 12px);border-radius:22px 22px 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}.trip-planner__top{min-height:62px;padding:10px 16px}.trip-planner__phone{font-size:10px}.trip-planner__body{padding:18px 20px 22px}.trip-planner__emoji{width:34px;height:34px;margin-top:12px}.trip-planner__body h2{font-size:26px}.trip-planner__fields{margin-top:19px;gap:12px}.trip-planner__destinations{grid-template-columns:repeat(2,minmax(0,1fr))}.trip-planner__styles button{min-height:52px}.trip-planner__actions{margin-top:18px}}
+@media(max-width:360px){.trip-planner__body{padding-right:15px;padding-left:15px}.trip-planner__counters{gap:5px}.trip-planner__counter>div{grid-template-columns:27px 1fr 27px}}
+@media(prefers-reduced-motion:reduce){.trip-planner__backdrop,.trip-planner{animation:none}}
+
+/* A photo-led Arth layout keeps the trip planner distinct from a generic survey popup. */
+.trip-planner{width:min(860px,100%);max-height:min(680px,calc(100dvh - 64px));display:grid;grid-template-columns:minmax(225px,.76fr) minmax(0,1.45fr);border-radius:24px}
+.trip-planner__story{position:relative;min-height:0;overflow:hidden;background:var(--deep);color:#fff}
+.trip-planner__story>img,.trip-planner__story-shade{position:absolute;inset:0;width:100%;height:100%}
+.trip-planner__story>img{object-fit:cover}
+.trip-planner__story-shade{background:linear-gradient(180deg,rgba(10,35,27,.5),rgba(10,35,27,.55) 28%,rgba(10,35,27,.94))}
+.trip-planner__story-copy{position:absolute;inset:0;padding:24px 23px 20px;display:flex;flex-direction:column;align-items:flex-start}
+.trip-planner__story-kicker{margin-top:auto;color:#d7c18e;font-size:9px;font-weight:700;letter-spacing:.17em}
+.trip-planner__story-copy h3{margin-top:12px;font:500 26px/1.2 var(--serif);letter-spacing:-.02em}
+.trip-planner__story-copy ol{width:100%;margin-top:24px;display:grid;gap:11px;list-style:none}
+.trip-planner__story-copy li{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.57);font-size:10px;line-height:1.3}
+.trip-planner__story-copy li>span{width:25px;height:25px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.32);border-radius:50%;font-size:9px}
+.trip-planner__story-copy li.is-current{color:#fff}.trip-planner__story-copy li.is-current>span,.trip-planner__story-copy li.is-done>span{border-color:#d7c18e;background:#d7c18e;color:var(--deep)}
+.trip-planner__story-copy>a{margin-top:auto;padding-top:17px;border-top:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.72);font-size:10px;line-height:1.7}
+.trip-planner__story-copy>a span{display:block;color:#fff;font-size:12px;font-weight:700}
+.trip-planner__close{position:absolute;top:16px;right:16px;width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(13,40,31,.25);color:#fff;font-size:23px;line-height:1}
+.trip-planner__main{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--paper)}
+.trip-planner__main .trip-planner__progress{flex:none}
+.trip-planner__body{min-height:0;flex:1}
+.trip-planner__destinations{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.trip-planner__destinations button{min-height:0;padding:0;display:grid;grid-template-columns:1fr;align-content:start;overflow:hidden;gap:0;text-align:left}
+.trip-planner__destinations button>img{width:100%;height:64px;object-fit:cover;background:#e5e9df}
+.trip-planner__destination-copy{min-height:45px;padding:7px 8px;display:grid;align-content:center;gap:4px;font-size:10px;line-height:1.2}
+.trip-planner__destination-copy small{color:var(--sage);font-size:8px;font-weight:700;letter-spacing:.1em}
+.trip-planner__destination-copy b{display:-webkit-box;overflow:hidden;color:#33473d;font-size:10px;font-weight:600;text-overflow:ellipsis;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.trip-planner__destinations button.is-selected .trip-planner__destination-copy b{color:var(--ink)}
+.trip-planner__destinations button>span{font-size:10px}
+@media(max-width:640px){
+  .trip-planner__backdrop{padding:0}
+  .trip-planner{width:100%;max-height:calc(100dvh - 8px);grid-template-columns:1fr;grid-template-rows:116px minmax(0,1fr);border-radius:20px 20px 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+  .trip-planner__story-copy{padding:14px 58px 12px 18px;display:grid;grid-template-columns:1fr;align-content:start;gap:0}
+  .trip-planner__story-copy .trip-planner__brand{font-size:9px}.trip-planner__story-copy .trip-planner__brand img{width:28px;height:28px}
+  .trip-planner__story-kicker,.trip-planner__story-copy ol,.trip-planner__story-copy>a{display:none}
+  .trip-planner__story-copy h3{max-width:300px;margin-top:8px;font-size:18px;line-height:1.15}
+  .trip-planner__close{top:13px;right:14px;width:31px;height:31px}
+  .trip-planner__main .trip-planner__progress{height:3px}
+  .trip-planner__body{padding:16px 18px 20px}
+  .trip-planner__body h2{font-size:24px}
+  .trip-planner__emoji{display:none}
+  .trip-planner__fields{margin-top:16px;gap:11px}
+  .trip-planner__destinations{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .trip-planner__destinations button{grid-template-columns:68px minmax(0,1fr);align-items:stretch;min-height:60px}
+  .trip-planner__destinations button>img{height:100%;min-height:60px}
+  .trip-planner__destination-copy{min-height:60px;padding:6px 7px;gap:3px}
+  .trip-planner__destination-copy small{font-size:7px}
+  .trip-planner__destination-copy b{font-size:9px}
+  .trip-planner__styles button{min-height:48px}
+}
+@media(max-width:360px){.trip-planner__body{padding-right:14px;padding-left:14px}.trip-planner__destinations button{grid-template-columns:58px minmax(0,1fr)}}
+.trip-planner__body{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8fa895 #e8ece5;scrollbar-gutter:stable}
+.trip-planner__body::-webkit-scrollbar{width:8px}
+.trip-planner__body::-webkit-scrollbar-track{border-radius:8px;background:#e8ece5}
+.trip-planner__body::-webkit-scrollbar-thumb{border:2px solid #e8ece5;border-radius:8px;background:#8fa895}
+.trip-planner__body::-webkit-scrollbar-thumb:hover{background:var(--ink)}
+/* Keep the dialog within the viewport and let its form—not the page—scroll. */
+.trip-planner{height:min(680px,calc(100dvh - 64px));grid-template-rows:minmax(0,1fr)}
+.trip-planner__main{height:100%;overflow:hidden}
+.trip-planner__body{height:0;min-height:0;flex:1 1 0%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:640px){.trip-planner{height:min(820px,calc(100dvh - 8px));max-height:calc(100dvh - 8px);grid-template-rows:116px minmax(0,1fr)}.trip-planner__main{min-height:0}.trip-planner__body{height:0;min-height:0;flex:1 1 0%}}
+.trip-planner__contact>label.trip-planner__updates{display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:normal;font-size:12px;font-weight:500}
+.trip-planner__contact>label.trip-planner__updates input[type=checkbox]{width:17px;height:17px;min-width:17px;min-height:17px;margin:0;padding:0;flex:none;accent-color:var(--ink)}
+
