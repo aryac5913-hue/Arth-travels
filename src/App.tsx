@@ -20,6 +20,21 @@ type Page = 'home' | 'destinations' | 'about' | 'contact' | 'memories' | 'admin'
 const COMPANY = { phoneDisplay: '+91 98221 76664', phone: '+919822176664', whatsapp: '919822176664' }
 const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${encodeURI(path.replace(/^\/+/, ''))}`
 const BrandingContext = createContext(defaultAbout.branding)
+const LanguageContext = createContext<Language>('en')
+
+function getRouteLanguage(): Language {
+  const route = import.meta.env.BASE_URL.startsWith('/Arth-travels/') || window.location.hash.startsWith('#/')
+    ? window.location.hash.replace(/^#\/?/, '')
+    : window.location.pathname.replace(import.meta.env.BASE_URL, '')
+  return route.split('/').filter(Boolean)[0] === 'mr' ? 'mr' : 'en'
+}
+
+function getRouteHref(page: Page, language: Language) {
+  const githubBase = import.meta.env.BASE_URL.startsWith('/Arth-travels/')
+  const route = `${language === 'mr' ? 'mr/' : ''}${page === 'home' ? '' : `${page}`}`
+  if (githubBase) return `${import.meta.env.BASE_URL}#/${route}`
+  return route ? `/${route.replace(/\/$/, '')}/` : '/'
+}
 
 const img = {
   hero: 'https://images.unsplash.com/photo-1506461883276-594a12b11cf3?auto=format&fit=crop&w=1800&q=88',
@@ -250,16 +265,17 @@ function mergeManagedTrips(defaults: ItineraryTrip[], managed: ManagedTrip[], ca
 }
 
 function getPage(): Page {
-  const basePath = import.meta.env.BASE_URL
-  const cleanPath = basePath.startsWith('/') && basePath !== '/'
-    ? window.location.pathname.replace(basePath, '').split('/').filter(Boolean)[0]
-    : window.location.pathname.split('/').filter(Boolean)[0]
-  const page = (cleanPath || window.location.hash.replace('#/', '')) as Page
+  const route = import.meta.env.BASE_URL.startsWith('/Arth-travels/') || window.location.hash.startsWith('#/')
+    ? window.location.hash.replace(/^#\/?/, '')
+    : window.location.pathname.replace(import.meta.env.BASE_URL, '')
+  const segments = route.split('/').filter(Boolean)
+  const page = (segments[0] === 'mr' ? segments[1] : segments[0]) as Page
   return ['home', 'destinations', 'about', 'contact', 'memories', 'admin'].includes(page) ? page : 'home'
 }
 
 function Link({ page, className = '', children, onClick }: { page: Page; className?: string; children: React.ReactNode; onClick?: () => void }) {
-  const href = import.meta.env.BASE_URL.startsWith('/Arth-travels/') ? `${import.meta.env.BASE_URL}#/${page}` : page === 'home' ? '/' : `/${page}/`
+  const language = useContext(LanguageContext)
+  const href = getRouteHref(page, language)
   return <a className={className} href={href} onClick={() => { onClick?.(); if (page === 'destinations' || page === 'home') window.dispatchEvent(new Event('arth:open-trip-planner')) }}>{children}</a>
 }
 function Arrow() { return <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg> }
@@ -272,13 +288,13 @@ function Brand({ compact = false, footer = false }: { compact?: boolean; footer?
   </Link>
 }
 
-function Header({ language, setLanguage, page }: { language: Language; setLanguage: (l: Language) => void; page: Page }) {
+function Header({ language, page }: { language: Language; page: Page }) {
   const [open, setOpen] = useState(false)
   const t = content[language]
   const pages: Page[] = ['home', 'destinations', 'about', 'contact']
   const Switcher = ({ mobile = false }) => <div className={`language ${mobile ? 'mobile-language' : 'desktop-language'}`}>
-    <button className={language === 'en' ? 'selected' : ''} onClick={() => setLanguage('en')}>English</button><span>|</span>
-    <button className={language === 'mr' ? 'selected' : ''} onClick={() => setLanguage('mr')}>मराठी</button>
+    <a className={language === 'en' ? 'selected' : ''} href={getRouteHref(page, 'en')} lang="en" aria-current={language === 'en' ? 'page' : undefined}>English</a><span>|</span>
+    <a className={language === 'mr' ? 'selected' : ''} href={getRouteHref(page, 'mr')} lang="mr" aria-current={language === 'mr' ? 'page' : undefined}>मराठी</a>
   </div>
   return <header className="site-header"><div className="header-inner">
     <Brand />
@@ -811,7 +827,7 @@ export default function App() {
   const [managedTrips, setManagedTrips] = useState<ManagedTrip[]>([])
   const [managedMemories, setManagedMemories] = useState<ManagedMemory[]>([])
   const [branding, setBranding] = useState(defaultAbout.branding)
-  const [language, setLanguageState] = useState<Language>(() => localStorage.getItem('earther-language') === 'mr' ? 'mr' : 'en')
+  const [language, setLanguageState] = useState<Language>(getRouteLanguage)
   const [showLoader, setShowLoader] = useState(true)
   const [showTripPlanner, setShowTripPlanner] = useState(false)
   const openTripPlanner = useCallback(() => setShowTripPlanner(true), [])
@@ -842,7 +858,8 @@ export default function App() {
     const ogDescription = document.querySelector<HTMLMetaElement>('meta[property="og:description"]')
     ogDescription?.setAttribute('content', current.description)
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
-    const pageUrl = new URL(page === 'home' ? '/' : `/${page}/`, 'https://www.arthtravels.com/').toString()
+    const pagePath = `${language === 'mr' ? '/mr' : ''}${page === 'home' ? '/' : `/${page}/`}`
+    const pageUrl = new URL(pagePath, 'https://www.arthtravels.com/').toString()
     canonical?.setAttribute('href', pageUrl)
     document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.setAttribute('content', pageUrl)
     const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
@@ -854,8 +871,14 @@ export default function App() {
     }
   }, [page, language])
   useEffect(() => {
-    const update = () => { const nextPage = getPage(); setPage(nextPage); if (nextPage === 'destinations' || nextPage === 'home') setShowTripPlanner(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-    addEventListener('hashchange', update); return () => removeEventListener('hashchange', update)
+    const isGitHubPages = import.meta.env.BASE_URL.startsWith('/Arth-travels/')
+    if (!isGitHubPages && window.location.hash.startsWith('#/')) {
+      window.history.replaceState(null, '', getRouteHref(page, language))
+    }
+  }, [])
+  useEffect(() => {
+    const update = () => { const nextPage = getPage(); setPage(nextPage); setLanguageState(getRouteLanguage()); if (nextPage === 'destinations' || nextPage === 'home') setShowTripPlanner(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+    addEventListener('hashchange', update); addEventListener('popstate', update); return () => { removeEventListener('hashchange', update); removeEventListener('popstate', update) }
   }, [])
   useEffect(() => {
     const openForDestinations = () => setShowTripPlanner(true)
@@ -882,7 +905,7 @@ export default function App() {
     if (schema?.textContent) {
       try {
         const data = JSON.parse(schema.textContent)
-        for (const item of data['@graph'] ?? []) if (item['@type'] === 'Organization') item.logo = emblemUrl
+        for (const item of data['@graph'] ?? []) if (item['@type'] === 'Organization' || item['@type'] === 'TravelAgency') item.logo = emblemUrl
         schema.textContent = JSON.stringify(data)
       } catch { /* Keep the static schema when it cannot be parsed. */ }
     }
@@ -899,7 +922,6 @@ export default function App() {
     }, 1300)
     return () => window.clearTimeout(timer)
   }, [])
-  const setLanguage = (next: Language) => { setLanguageState(next); localStorage.setItem('earther-language', next); document.documentElement.lang = next }
   const adminInitialTrips = createAdminSeed([
     { category: 'domestic', items: domesticTrips },
     { category: 'international', items: internationalTrips },
@@ -912,13 +934,13 @@ export default function App() {
   })
   const memoriesForDisplay = mergeManagedMemories(adminInitialMemories.map(memory => ({ ...memory, video_path: `site-assets:${memory.video_path}`, published: true })), managedMemories)
   if (page === 'admin') return <AdminDashboard initialTrips={adminInitialTrips} initialMemories={adminInitialMemories.map(memory => ({ ...memory, video_path: `site-assets:${memory.video_path}`, published: true }))} />
-  return <BrandingContext.Provider value={branding}><>
-    <div className="site-shell"><Header language={language} setLanguage={setLanguage} page={page} />
+  return <LanguageContext.Provider value={language}><BrandingContext.Provider value={branding}><>
+    <div className="site-shell"><Header language={language} page={page} />
       {page === 'home' && <Home language={language} onPlan={openTripPlanner} />}{page === 'destinations' && <Destinations language={language} managedTrips={managedTrips} />}{page === 'about' && <About language={language} />}{page === 'contact' && <Contact language={language} />}{page === 'memories' && <Memories language={language} memories={memoriesForDisplay} />}
       <Footer language={language} />
     </div>
     <button className="trip-planner-launch" type="button" onClick={openTripPlanner}><span aria-hidden="true">✦</span>{content[language].planTrip}</button>
     {showTripPlanner && <TripPlanner language={language} onClose={closeTripPlanner} />}
     {showLoader && <div className="site-loader" role="status" aria-label="Loading Arth Group"><div className="site-loader__mark"><img src={getPublicFile(branding.emblem)} alt="Arth Group emblem" /></div><img className="site-loader__wordmark" src={getPublicFile(branding.wordmark)} alt="Arth Group" /><span className="site-loader__line" /></div>}
-  </></BrandingContext.Provider>
+  </></BrandingContext.Provider></LanguageContext.Provider>
 }

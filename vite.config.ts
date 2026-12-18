@@ -55,7 +55,7 @@ type FigmaSiteConfiguration = {
   title?: string
   description?: string
   siteUrl?: string
-  seoPages?: Array<{ path: string; title: string; description: string }>
+  seoPages?: Array<{ path: string; language?: 'en' | 'mr'; indexable?: boolean; title: string; description: string; heading?: string; intro?: string }>
   language?: string
   robots?: {
     index?: boolean
@@ -133,19 +133,43 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
       const siteUrl = (config.siteUrl ?? 'https://www.arthtravels.com/').replace(/\/?$/, '/')
       const escapeAttribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
       const setMetaContent = (document: string, selector: RegExp, value: string) => document.replace(selector, (_match, prefix: string) => `${prefix}${escapeAttribute(value)}\">`)
-      for (const page of config.seoPages ?? []) {
+      const pages = config.seoPages ?? []
+      const escapeText = (value: string) => escapeAttribute(value).replace(/>/g, '&gt;')
+      const getPageUrl = (slug: string) => new URL(slug ? `${slug}/` : '/', siteUrl).toString()
+      const normalizedPath = (slug: string) => slug.replace(/^mr\/?/i, '').replace(/^\/+|\/+$/g, '')
+      const pageFallback = (page: (typeof pages)[number]) => {
+        if (!page.heading || !page.intro) return ''
+        const mr = page.language === 'mr'
+        const prefix = mr ? '/mr' : ''
+        const nav = mr
+          ? [['मुख्यपृष्ठ', '/mr/'], ['सहल', '/mr/destinations/'], ['आमच्याबद्दल', '/mr/about/'], ['संपर्क', '/mr/contact/'], ['आठवणी', '/mr/memories/']]
+          : [['Home', '/'], ['Destinations', '/destinations/'], ['About us', '/about/'], ['Contact', '/contact/'], ['Travel memories', '/memories/']]
+        return `<main id="seo-fallback"><header><a href="${prefix || '/'}" aria-label="Arth Travels home">Arth Travels</a><nav aria-label="${mr ? 'मुख्य नेव्हिगेशन' : 'Main navigation'}">${nav.map(([label, href]) => `<a href="${href}">${escapeText(label)}</a>`).join(' ')}</nav></header><article><h1>${escapeText(page.heading)}</h1><p>${escapeText(page.intro)}</p><p><a href="${prefix}/destinations/">${mr ? 'सहल पाहा' : 'Explore tours'}</a> · <a href="${prefix}/contact/">${mr ? 'संपर्क साधा' : 'Contact us'}</a></p>${page.path.endsWith('contact') || page.path === 'contact' ? `<p><a href="tel:+919822176664">${mr ? 'फोन करा: +91 98221 76664' : 'Call our travel team: +91 98221 76664'}</a> · <a href="https://wa.me/919822176664">WhatsApp</a></p>` : ''}</article><footer><a href="${prefix}/about/">${mr ? 'आमच्याबद्दल' : 'About Arth Travels'}</a> · <a href="${prefix}/contact/">${mr ? 'संपर्क' : 'Contact'}</a></footer></main>`
+      }
+      for (const page of pages) {
         const slug = page.path.replace(/^\/+|\/+$/g, '')
-        if (!/^[a-z0-9-]+$/i.test(slug)) continue
-        const canonical = new URL(`${slug}/`, siteUrl).toString()
+        if (!/^[a-z0-9/-]*$/i.test(slug)) continue
+        const canonical = getPageUrl(slug)
+        const language = page.language ?? 'en'
         let pageHtml = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtmlText(page.title)}</title>`)
         pageHtml = setMetaContent(pageHtml, /(<meta name="description" content=")[^"]*(">)/, page.description)
         pageHtml = setMetaContent(pageHtml, /(<meta property="og:title" content=")[^"]*(">)/, page.title)
         pageHtml = setMetaContent(pageHtml, /(<meta property="og:description" content=")[^"]*(">)/, page.description)
         pageHtml = pageHtml.replace(/(<link rel="canonical" href=")[^"]*("\s*\/>)/, `$1${canonical}$2`)
         pageHtml = pageHtml.replace(/(<meta property="og:url" content=")[^"]*("\s*\/?>)/, `$1${canonical}$2`)
+        pageHtml = pageHtml.replace(/<html lang="[^"]*"/, `<html lang="${language}"`)
+        pageHtml = pageHtml.replace(/<meta name="robots" content="noindex, nofollow"\s*\/?\s*>/gi, '')
+        if (page.indexable === false) pageHtml = pageHtml.replace('</head>', '<meta name="robots" content="noindex, nofollow" /></head>')
+        const translations = pages.filter(other => other.indexable !== false && normalizedPath(other.path) === normalizedPath(page.path))
+        if (translations.length > 1) {
+          const alternates = translations.map(other => `<link rel="alternate" hreflang="${other.language ?? 'en'}" href="${getPageUrl(other.path)}" />`).join('')
+          const defaultUrl = getPageUrl(translations.find(other => other.language !== 'mr')?.path ?? '')
+          pageHtml = pageHtml.replace('</head>', `${alternates}<link rel="alternate" hreflang="x-default" href="${defaultUrl}" /></head>`)
+        }
+        pageHtml = pageHtml.replace(/<div id="root"><\/div>/, `${pageFallback(page)}<div id="root"></div>`)
         pageHtml = pageHtml.replace(/href="assets\//g, 'href="/assets/')
-        const pagePath = path.join(outputDir, slug, 'index.html')
-        fs.mkdirSync(path.dirname(pagePath), { recursive: true })
+        const pagePath = slug ? path.join(outputDir, slug, 'index.html') : htmlPath
+        if (slug) fs.mkdirSync(path.dirname(pagePath), { recursive: true })
         fs.writeFileSync(pagePath, pageHtml)
       }
     },

@@ -1,18 +1,63 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.arthtravels.com/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.arthtravels.com/" />
+    <xhtml:link rel="alternate" hreflang="mr" href="https://www.arthtravels.com/mr/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.arthtravels.com/" />
   </url>
   <url>
     <loc>https://www.arthtravels.com/destinations/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.arthtravels.com/destinations/" />
+    <xhtml:link rel="alternate" hreflang="mr" href="https://www.arthtravels.com/mr/destinations/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.arthtravels.com/destinations/" />
   </url>
   <url>
     <loc>https://www.arthtravels.com/about/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.arthtravels.com/about/" />
+    <xhtml:link rel="alternate" hreflang="mr" href="https://www.arthtravels.com/mr/about/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.arthtravels.com/about/" />
   </url>
   <url>
     <loc>https://www.arthtravels.com/contact/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.arthtravels.com/contact/" />
+    <xhtml:link rel="alternate" hreflang="mr" href="https://www.arthtravels.com/mr/contact/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.arthtravels.com/contact/" />
   </url>
   <url>
     <loc>https://www.arthtravels.com/memories/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.arthtravels.com/memories/" />
+    <xhtml:link rel="alternate" hreflang="mr" href="https://www.arthtravels.com/mr/memories/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.arthtravels.com/memories/" />
+  </url>
+  <url>
+    <loc>https://www.arthtravels.com/mr/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.arthtravels.com/" />
+    <xhtml:link rel="alternate" hreflang="mr" href="https://www.arthtravels.com/mr/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.arthtravels.com/" />
+  </url>
+  <url>
+    <loc>https://www.arthtravels.com/mr/destinations/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.arthtravels.com/destinations/" />
+    <xhtml:link rel="alternate" hreflang="mr" href="https://www.arthtravels.com/mr/destinations/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.arthtravels.com/destinations/" />
+  </url>
+  <url>
+    <loc>https://www.arthtravels.com/mr/about/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.arthtravels.com/about/" />
+    <xhtml:link rel="alternate" hreflang="mr" href="https://www.arthtravels.com/mr/about/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.arthtravels.com/about/" />
+  </url>
+  <url>
+    <loc>https://www.arthtravels.com/mr/contact/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.arthtravels.com/contact/" />
+    <xhtml:link rel="alternate" hreflang="mr" href="https://www.arthtravels.com/mr/contact/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.arthtravels.com/contact/" />
+  </url>
+  <url>
+    <loc>https://www.arthtravels.com/mr/memories/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.arthtravels.com/memories/" />
+    <xhtml:link rel="alternate" hreflang="mr" href="https://www.arthtravels.com/mr/memories/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.arthtravels.com/memories/" />
   </url>
 </urlset>
