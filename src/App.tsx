@@ -271,7 +271,8 @@ function getPage(): Page {
     : window.location.pathname.replace(import.meta.env.BASE_URL, '')
   const segments = route.split('/').filter(Boolean)
   const page = (segments[0] === 'mr' ? segments[1] : segments[0]) as Page
-  if (page === 'tours') return 'trip'
+  const pageIndex = segments[0] === 'mr' ? 1 : 0
+  if (page === 'tours' || (page === 'destinations' && segments.length > pageIndex + 1)) return 'trip'
   return ['home', 'destinations', 'about', 'contact', 'memories', 'admin'].includes(page) ? page : 'home'
 }
 
@@ -281,7 +282,7 @@ function getTripSlug() {
     : window.location.pathname.replace(import.meta.env.BASE_URL, '')
   const segments = route.split('/').filter(Boolean)
   const start = segments[0] === 'mr' ? 1 : 0
-  return segments[start] === 'tours' ? segments[start + 1] || '' : ''
+  return segments[start] === 'tours' || segments[start] === 'destinations' ? segments[start + 1] || '' : ''
 }
 
 function Link({ page, className = '', children, onClick }: { page: Page; className?: string; children: React.ReactNode; onClick?: () => void }) {
