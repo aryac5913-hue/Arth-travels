@@ -449,13 +449,22 @@ function TripDetail({ trip, language, onPlan }: { trip: ItineraryTrip; language:
   const savedDays = (isMr ? trip.itineraryMr : trip.itineraryEn) || []
   const days = savedDays.length ? savedDays : posterItineraries[trip.slug || trip.id]?.[isMr ? 'mr' : 'en'] || posterDays(trip.slug || trip.id, language)
   const poster = isMr ? (trip.marathi || trip.english) : (trip.english || trip.marathi)
-  return <main className="trip-detail-page"><section className="trip-detail-hero">
-    <a href={getRouteHref('destinations', language)} className="text-link">← {isMr ? 'सर्व सहली' : 'All tours'}</a>
-    <img src={trip.thumbnail} alt={name} />
-    <span className="kicker">{isMr ? 'Arth Travels सोबत सहल' : 'A journey with Arth Travels'}</span><h1>{name}</h1>
-    {description && <p>{description}</p>}<button className="button button--dark" onClick={onPlan}>{isMr ? 'या सहलीबद्दल विचारा' : 'Enquire about this tour'}<Arrow /></button>
+  return <main className="trip-detail-page">
+  <nav className="trip-breadcrumb" aria-label={isMr ? 'सहल मार्ग' : 'Breadcrumb'}>
+    <a href={getRouteHref('home', language)}>{isMr ? 'मुख्यपृष्ठ' : 'Home'}</a><span aria-hidden="true">/</span>
+    <a href={getRouteHref('destinations', language)}>{isMr ? 'पर्यटनस्थळे' : 'Destinations'}</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span>
+  </nav>
+  <section className="trip-detail-hero">
+    <div className="trip-detail-hero__copy">
+      <span className="trip-detail-label">{isMr ? 'Arth Travels सहल' : 'Arth Travels tour'}</span>
+      <h1>{name}</h1>
+      {description && <p>{description}</p>}
+      <div className="trip-detail-actions"><button className="button button--dark" onClick={onPlan}>{isMr ? 'या सहलीबद्दल विचारा' : 'Enquire about this tour'}<Arrow /></button>
+      {days.length > 0 && <a className="trip-detail-jump" href="#itinerary">{isMr ? 'प्रवास कार्यक्रम पाहा' : 'View itinerary'} ↓</a>}</div>
+    </div>
+    {trip.thumbnail && <div className="trip-detail-hero__image"><img src={trip.thumbnail} alt={name} fetchPriority="high" /></div>}
   </section>
-  {days.length > 0 && <section className="trip-detail-itinerary"><span className="kicker">{isMr ? 'दिवसानुसार प्रवास कार्यक्रम' : 'Day-by-day itinerary'}</span><h2>{isMr ? 'तुमच्या प्रवासाची रूपरेषा' : 'Your journey, day by day'}</h2><ol>{days.map((day, index) => <li key={`${day.day}-${index}`}><span>{isMr ? `दिवस ${day.day}` : `Day ${day.day}`}</span><div><h3>{day.title}</h3>{day.description && <p>{day.description}</p>}</div></li>)}</ol></section>}
+  {days.length > 0 && <section id="itinerary" className="trip-detail-itinerary"><span className="kicker">{isMr ? 'दिवसानुसार प्रवास कार्यक्रम' : 'Day-by-day itinerary'}</span><h2>{isMr ? 'तुमच्या प्रवासाची रूपरेषा' : 'Your journey, day by day'}</h2><ol>{days.map((day, index) => <li key={`${day.day}-${index}`}><span>{isMr ? `दिवस ${day.day}` : `Day ${day.day}`}</span><div><h3>{day.title}</h3>{day.description && <p>{day.description}</p>}</div></li>)}</ol></section>}
   {poster && <section className="trip-detail-poster"><span className="kicker">{isMr ? 'पूर्ण प्रवास कार्यक्रम' : 'Complete tour poster'}</span><img src={/^https?:\/\//i.test(poster) ? poster : assetUrl(`assets/${poster}`)} alt={`${name} — ${isMr ? 'प्रवास कार्यक्रम' : 'itinerary poster'}`} loading="lazy" /></section>}
   {days.length === 0 && !description && <section className="trip-detail-itinerary"><p>{isMr ? 'या सहलीचे तपशील लवकरच उपलब्ध होतील.' : 'Detailed itinerary coming soon. Contact us to discuss this tour.'}</p></section>}
   </main>
