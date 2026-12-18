@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import AdminDashboard, { createAdminSeed } from './AdminDashboard'
 import { defaultAbout, type AboutContent, type AboutSection } from './lib/about'
 import { posterItineraries } from './lib/poster-itineraries'
+import { posterDays } from './lib/tour-days'
 import {
   fetchAboutContent,
   fetchAboutSections,
@@ -446,7 +447,7 @@ function TripDetail({ trip, language, onPlan }: { trip: ItineraryTrip; language:
   const name = isMr ? trip.mr : trip.en
   const description = isMr ? trip.descriptionMr : trip.descriptionEn
   const savedDays = (isMr ? trip.itineraryMr : trip.itineraryEn) || []
-  const days = savedDays.length ? savedDays : posterItineraries[trip.slug || trip.id]?.[isMr ? 'mr' : 'en'] || []
+  const days = savedDays.length ? savedDays : posterItineraries[trip.slug || trip.id]?.[isMr ? 'mr' : 'en'] || posterDays(trip.slug || trip.id, language)
   const poster = isMr ? (trip.marathi || trip.english) : (trip.english || trip.marathi)
   return <main className="trip-detail-page"><section className="trip-detail-hero">
     <a href={getRouteHref('destinations', language)} className="text-link">← {isMr ? 'सर्व सहली' : 'All tours'}</a>
@@ -454,7 +455,7 @@ function TripDetail({ trip, language, onPlan }: { trip: ItineraryTrip; language:
     <span className="kicker">{isMr ? 'Arth Travels सोबत सहल' : 'A journey with Arth Travels'}</span><h1>{name}</h1>
     {description && <p>{description}</p>}<button className="button button--dark" onClick={onPlan}>{isMr ? 'या सहलीबद्दल विचारा' : 'Enquire about this tour'}<Arrow /></button>
   </section>
-  {days.length > 0 && <section className="trip-detail-itinerary"><span className="kicker">{isMr ? 'दिवसानुसार प्रवास कार्यक्रम' : 'Day-by-day itinerary'}</span><h2>{isMr ? 'तुमच्या प्रवासाची रूपरेषा' : 'Your journey, day by day'}</h2><ol>{days.map((day, index) => <li key={`${day.day}-${index}`}><span>{isMr ? `दिवस ${day.day}` : `Day ${day.day}`}</span><div><h3>{day.title}</h3><p>{day.description}</p></div></li>)}</ol></section>}
+  {days.length > 0 && <section className="trip-detail-itinerary"><span className="kicker">{isMr ? 'दिवसानुसार प्रवास कार्यक्रम' : 'Day-by-day itinerary'}</span><h2>{isMr ? 'तुमच्या प्रवासाची रूपरेषा' : 'Your journey, day by day'}</h2><ol>{days.map((day, index) => <li key={`${day.day}-${index}`}><span>{isMr ? `दिवस ${day.day}` : `Day ${day.day}`}</span><div><h3>{day.title}</h3>{day.description && <p>{day.description}</p>}</div></li>)}</ol></section>}
   {poster && <section className="trip-detail-poster"><span className="kicker">{isMr ? 'पूर्ण प्रवास कार्यक्रम' : 'Complete tour poster'}</span><img src={/^https?:\/\//i.test(poster) ? poster : assetUrl(`assets/${poster}`)} alt={`${name} — ${isMr ? 'प्रवास कार्यक्रम' : 'itinerary poster'}`} loading="lazy" /></section>}
   {days.length === 0 && !description && <section className="trip-detail-itinerary"><p>{isMr ? 'या सहलीचे तपशील लवकरच उपलब्ध होतील.' : 'Detailed itinerary coming soon. Contact us to discuss this tour.'}</p></section>}
   </main>

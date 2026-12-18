@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
 import { posterItineraries } from './src/lib/poster-itineraries'
+import { posterDays } from './src/lib/tour-days'
 
 import siteConfiguration from './.figma/make/site.json'
 
@@ -241,7 +242,7 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration, database: { supa
           const name = mr ? (trip.name_mr || trip.name_en) : trip.name_en
           const summary = mr ? (trip.description_mr || `Arth Travels सोबत ${name} सहलीची ठिकाणे, वैशिष्ट्ये आणि उपलब्ध प्रवास कार्यक्रम जाणून घ्या.`) : (trip.description_en || `Explore the highlights of ${name} with Arth Travels. View tour information and contact our team to plan your journey.`)
           const savedDays = jsonDays(mr ? trip.itinerary_mr : trip.itinerary_en)
-          const days = savedDays.length ? savedDays : (posterItineraries[trip.slug]?.[mr ? 'mr' : 'en'] || [])
+          const days = savedDays.length ? savedDays : (posterItineraries[trip.slug]?.[mr ? 'mr' : 'en'] || posterDays(trip.slug, mr ? 'mr' : 'en'))
           const dayList = days.length ? `<ol>${days.map((day, i) => `<li><strong>${mr ? 'दिवस' : 'Day'} ${Number(day.day) || i + 1}: ${text(day.title)}</strong><p>${text(day.description)}</p></li>`).join('')}</ol>` : ''
           const media = mr ? (marathiPoster || poster) : (poster || marathiPoster)
           const langPrefix = mr ? '/mr' : ''
