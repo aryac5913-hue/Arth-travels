@@ -20,7 +20,7 @@
     "icon": "assets/client-logo.png"
   },
   "openGraph": {
-    "image": "https://www.arthtravels.com/assets/client-logo.png"
+    "image": "https://www.arthtravels.com/assets/arth-travels-social.jpg"
   },
   "customScripts": {
     "headEnd": "<link rel=\"canonical\" href=\"https://www.arthtravels.com/\" /><meta property=\"og:type\" content=\"website\" /><meta property=\"og:url\" content=\"https://www.arthtravels.com/\" /><meta property=\"og:site_name\" content=\"Arth Travels\" /><meta name=\"twitter:card\" content=\"summary_large_image\" /><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"WebSite\",\"@id\":\"https://www.arthtravels.com/#website\",\"url\":\"https://www.arthtravels.com/\",\"name\":\"Arth Travels\",\"inLanguage\":[\"en\",\"mr\"]},{\"@type\":\"TravelAgency\",\"@id\":\"https://www.arthtravels.com/#organization\",\"name\":\"Arth Travels\",\"url\":\"https://www.arthtravels.com/\",\"logo\":\"https://www.arthtravels.com/assets/client-logo.png\",\"telephone\":\"+91-98221-76664\",\"description\":\"Domestic, international, pilgrimage and corporate travel planning with English and Marathi itinerary support.\",\"knowsAbout\":[\"Domestic tours in India\",\"International tour packages\",\"Pilgrimage tours\",\"Corporate travel planning\"]}]}</script>"

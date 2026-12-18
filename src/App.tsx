@@ -884,7 +884,7 @@ export default function App() {
       contact: { title: 'Contact Arth Travels | Plan Your Next Trip', description: 'Contact Arth Travels by phone or WhatsApp to discuss your next domestic, international, pilgrimage or corporate trip.' },
       memories: { title: 'Travel Memories | Arth Travels', description: 'Watch travel videos and browse journey memories from Arth Travels trips across India and beyond.' },
       admin: { title: 'Admin | Arth Travels', description: 'Arth Travels website administration.' },
-      trip: { title: activeTrip ? `${activeTrip.en} Tour Package | Arth Travels` : 'Tour not found | Arth Travels', description: activeTrip?.descriptionEn || `Explore the ${activeTrip?.en || 'tour'} itinerary, travel highlights and package details with Arth Travels.` },
+      trip: { title: activeTrip ? ((activeTrip.slug || activeTrip.id) === 'three-sisters' ? 'Northeast India Tours | Arth Travels' : `${activeTrip.en} | Arth Travels`) : 'Tour not found | Arth Travels', description: activeTrip?.descriptionEn || `Explore the ${activeTrip?.en || 'tour'} itinerary, travel highlights and package details with Arth Travels.` },
     }
     const current = metadata[page]
     document.title = current.title
@@ -938,7 +938,6 @@ export default function App() {
     const emblemUrl = getPublicFile(branding.emblem)
     if (!emblemUrl) return
     document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute('href', emblemUrl)
-    document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.setAttribute('content', emblemUrl)
     const schema = document.querySelector<HTMLScriptElement>('script[type="application/ld+json"]')
     if (schema?.textContent) {
       try {

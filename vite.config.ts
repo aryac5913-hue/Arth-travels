@@ -252,9 +252,12 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration, database: { supa
           const pageUrl = mr ? marathiUrl : englishUrl
           const name = mr ? (trip.name_mr || trip.name_en) : trip.name_en
           const description = mr ? (trip.description_mr || `${name} सहलीची ठिकाणे, प्रवास कार्यक्रम आणि माहिती Arth Travels सोबत पाहा.`) : (trip.description_en || `Explore ${name} tour highlights, itinerary and trip details with Arth Travels.`)
-          let pageHtml = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtmlText(`${name} | Arth Travels`)}</title>`)
+          const shortTitle = `${name} | Arth Travels`.length > 60 && trip.slug === 'three-sisters'
+            ? (mr ? 'तीन भगिनी: ईशान्य भारत | Arth Travels' : 'Northeast India Tours | Arth Travels')
+            : `${name} | Arth Travels`
+          let pageHtml = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtmlText(shortTitle)}</title>`)
           pageHtml = setMetaContent(pageHtml, /(<meta name="description" content=")[^"]*(">)/, description)
-          pageHtml = setMetaContent(pageHtml, /(<meta property="og:title" content=")[^"]*(">)/, `${name} | Arth Travels`)
+          pageHtml = setMetaContent(pageHtml, /(<meta property="og:title" content=")[^"]*(">)/, shortTitle)
           pageHtml = setMetaContent(pageHtml, /(<meta property="og:description" content=")[^"]*(">)/, description)
           pageHtml = pageHtml.replace(/(<link rel="canonical" href=")[^"]*("\s*\/>)/, `$1${pageUrl}$2`)
           pageHtml = pageHtml.replace(/(<meta property="og:url" content=")[^"]*("\s*\/>?)/, `$1${pageUrl}$2`)

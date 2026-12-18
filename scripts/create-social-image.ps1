@@ -1,0 +1,26 @@
+Add-Type -AssemblyName System.Drawing
+$assets = Join-Path $PSScriptRoot '..\public\assets'
+$canvas = [System.Drawing.Bitmap]::new(1200, 630)
+$graphics = [System.Drawing.Graphics]::FromImage($canvas)
+$graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+$graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+$background = [System.Drawing.Drawing2D.LinearGradientBrush]::new([System.Drawing.Rectangle]::new(0, 0, 1200, 630), [System.Drawing.ColorTranslator]::FromHtml('#143b32'), [System.Drawing.ColorTranslator]::FromHtml('#081e1a'), 25)
+$graphics.FillRectangle($background, 0, 0, 1200, 630)
+$emblem = [System.Drawing.Image]::FromFile((Join-Path $assets 'client-logo.png'))
+$wordmark = [System.Drawing.Image]::FromFile((Join-Path $assets 'arth-group-wordmark-client.png'))
+$panel = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::White)
+$graphics.FillRectangle($panel, 80, 135, 1040, 300)
+$graphics.DrawImage($emblem, 100, 155, 260, 260)
+$graphics.DrawImage($wordmark, [System.Drawing.Rectangle]::new(390, 205, 680, 174))
+$font = [System.Drawing.Font]::new('Arial', 27, [System.Drawing.FontStyle]::Regular)
+$ink = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::White)
+$graphics.DrawString('ARTH TRAVELS  |  INDIA & INTERNATIONAL TOURS', $font, $ink, 80, 480)
+$canvas.Save((Join-Path $assets 'arth-travels-social.jpg'), [System.Drawing.Imaging.ImageFormat]::Jpeg)
+$ink.Dispose()
+$font.Dispose()
+$panel.Dispose()
+$wordmark.Dispose()
+$emblem.Dispose()
+$background.Dispose()
+$graphics.Dispose()
+$canvas.Dispose()
