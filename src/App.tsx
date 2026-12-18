@@ -635,14 +635,12 @@ function About({ language }: { language: Language }) {
       </section>
     )}
 
-    <section className="memory-video-collection section" aria-label={t.feedback}>
+    {testimonials.length > 0 && <section className="memory-video-collection section" aria-label={t.feedback}>
       <div className="gallery-heading">
         <h2>{t.feedback}</h2>
         <span>{testimonials.length}</span>
       </div>
-      {testimonials.length === 0 ? (
-        <p>{t.feedbackText}</p>
-      ) : (
+      {(
         <div className="memory-video-grid">
           {testimonials.map((item, index) => {
             const title = language === 'mr' ? (item.title_mr || item.title_en) : (item.title_en || item.title_mr)
@@ -667,7 +665,7 @@ function About({ language }: { language: Language }) {
           })}
         </div>
       )}
-    </section>
+    </section>}
   </main>
 }
 
