@@ -280,7 +280,6 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration, database: { supa
           return `<li><a href="${prefix}/tours/${trip.slug}/">${escapeText(String(label))}</a></li>`
         }).join('')
         const directory = `<nav aria-label="${mr ? 'सर्व सहली' : 'All tour packages'}"><h2>${mr ? 'सर्व सहली' : 'All tour packages'}</h2><ul>${tourLinks}</ul></nav>`
-        const languageLinks = `<nav aria-label="Language"><a href="/">English</a> · <a href="/mr/">मराठी</a></nav>`
         const routePaths = [
           ...pages.filter(page => page.indexable !== false && (page.language === 'mr') === mr).map(page => page.path),
           ...[...tripRowsUnique.keys()].map(slug => `${mr ? 'mr/' : ''}tours/${slug}`),
@@ -291,6 +290,10 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration, database: { supa
           const document = fs.readFileSync(file, 'utf8')
           const isHome = route === '' || route === 'mr'
           const isDirectory = route === 'destinations' || route === 'mr/destinations'
+          const englishRoute = route.replace(/^mr\/?/, '').replace(/^\/+|\/+$/g, '')
+          const englishHref = englishRoute ? `/${englishRoute}/` : '/'
+          const marathiHref = englishRoute ? `/mr/${englishRoute}/` : '/mr/'
+          const languageLinks = `<nav aria-label="Language"><a href="${englishHref}" lang="en" hreflang="en">English</a> · <a href="${marathiHref}" lang="mr" hreflang="mr">मराठी</a></nav>`
           const extra = `${languageLinks}${isHome || isDirectory ? directory : ''}`
           fs.writeFileSync(file, document.replace('</main>', `${extra}</main>`))
         }
