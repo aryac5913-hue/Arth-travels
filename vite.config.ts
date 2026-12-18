@@ -271,6 +271,30 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration, database: { supa
           fs.writeFileSync(absolutePath, pageHtml)
         }
       }
+      // Include the complete published tour directory and language links in
+      // the initial HTML, including pages whose React navigation needs JS.
+      for (const mr of [false, true]) {
+        const prefix = mr ? '/mr' : ''
+        const tourLinks = [...tripRowsUnique.values()].map(trip => {
+          const label = mr ? (trip.name_mr || trip.name_en) : trip.name_en
+          return `<li><a href="${prefix}/tours/${trip.slug}/">${escapeText(String(label))}</a></li>`
+        }).join('')
+        const directory = `<nav aria-label="${mr ? 'सर्व सहली' : 'All tour packages'}"><h2>${mr ? 'सर्व सहली' : 'All tour packages'}</h2><ul>${tourLinks}</ul></nav>`
+        const languageLinks = `<nav aria-label="Language"><a href="/">English</a> · <a href="/mr/">मराठी</a></nav>`
+        const routePaths = [
+          ...pages.filter(page => page.indexable !== false && (page.language === 'mr') === mr).map(page => page.path),
+          ...[...tripRowsUnique.keys()].map(slug => `${mr ? 'mr/' : ''}tours/${slug}`),
+        ]
+        for (const route of routePaths) {
+          const file = path.join(outputDir, route, 'index.html')
+          if (!fs.existsSync(file)) continue
+          const document = fs.readFileSync(file, 'utf8')
+          const isHome = route === '' || route === 'mr'
+          const isDirectory = route === 'destinations' || route === 'mr/destinations'
+          const extra = `${languageLinks}${isHome || isDirectory ? directory : ''}`
+          fs.writeFileSync(file, document.replace('</main>', `${extra}</main>`))
+        }
+      }
       const sitemapGroups = new Map<string, { en?: string; mr?: string }>()
       for (const page of pages.filter(item => item.indexable !== false)) {
         const key = normalizedPath(page.path)
