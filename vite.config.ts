@@ -1,4 +1,4 @@
-import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
@@ -11,6 +11,7 @@ import siteConfiguration from './.figma/make/site.json'
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
+  const env = loadEnv(mode, process.cwd(), '')
 
   return {
     base: process.env.GITHUB_PAGES === 'true'
@@ -23,7 +24,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
 react(),
       tailwindcss(),
-      figmaSiteConfiguration(siteConfiguration),
+      figmaSiteConfiguration(siteConfiguration, { supabaseUrl: env.VITE_SUPABASE_URL, publishableKey: env.VITE_SUPABASE_PUBLISHABLE_KEY }),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
@@ -81,7 +82,7 @@ type FigmaSiteConfiguration = {
 }
 
 /** Applies /.figma/make/site.json to the generated document shell. */
-function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
+function figmaSiteConfiguration(config: FigmaSiteConfiguration, database: { supabaseUrl?: string; publishableKey?: string } = {}): Plugin {
   function sanitizeHtmlValue(value: string | undefined): string {
     return value?.replace(/[^a-zA-Z0-9_-]/g, '') || ''
   }
@@ -125,7 +126,7 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
       }
 
     },
-    writeBundle(outputOptions) {
+    async writeBundle(outputOptions) {
       const outputDir = path.resolve(outputOptions.dir ?? path.resolve(__dirname, 'dist'))
       const htmlPath = path.join(outputDir, 'index.html')
       if (!fs.existsSync(htmlPath)) return
@@ -172,6 +173,87 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
         if (slug) fs.mkdirSync(path.dirname(pagePath), { recursive: true })
         fs.writeFileSync(pagePath, pageHtml)
       }
+
+      const tripRows: Record<string, any>[] = []
+      const appSourcePath = path.resolve(__dirname, 'src/App.tsx')
+      if (fs.existsSync(appSourcePath)) {
+        const appSource = fs.readFileSync(appSourcePath, 'utf8')
+        for (const match of appSource.matchAll(/\{\s*id:'([^']+)'[^}]*\}/g)) {
+          const objectText = match[0]
+          const field = (name: string) => objectText.match(new RegExp(`${name}:'([^']*)'`))?.[1] || ''
+          const id = match[1]
+          tripRows.push({ id, slug: id, name_en: field('en'), name_mr: field('mr'), description_en: '', description_mr: '', itinerary_en: [], itinerary_mr: [], thumbnail_path: '', itinerary_en_path: field('english'), itinerary_mr_path: field('marathi'), published: true })
+        }
+      }
+      if (database.supabaseUrl && database.publishableKey) {
+        try {
+          const response = await fetch(`${database.supabaseUrl.replace(/\/$/, '')}/rest/v1/trips?select=*&published=eq.true&order=sort_order.asc`, { headers: { apikey: database.publishableKey } })
+          if (!response.ok) throw new Error(`Supabase returned HTTP ${response.status}`)
+          const managedRows = await response.json() as Record<string, any>[]
+          const managedIds = new Set(managedRows.map(row => row.id))
+          for (let index = tripRows.length - 1; index >= 0; index--) if (managedIds.has(tripRows[index].id)) tripRows.splice(index, 1)
+          tripRows.push(...managedRows)
+        } catch (error) {
+          console.warn('Could not fetch tour details from Supabase during build. Static tour shells will still be generated; add the Supabase build environment variables to Vercel to include saved admin content.', error)
+        }
+      }
+      const validSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+      const tripRowsUnique = new Map<string, Record<string, any>>()
+      for (const trip of tripRows) {
+        const slug = String(trip.slug || trip.id || '').toLowerCase()
+        if (trip.published !== false && validSlug.test(slug) && trip.name_en) tripRowsUnique.set(slug, { ...trip, slug })
+      }
+      for (const trip of tripRowsUnique.values()) {
+        const englishUrl = getPageUrl(`tours/${trip.slug}`)
+        const marathiUrl = getPageUrl(`mr/tours/${trip.slug}`)
+        const thumbnail = trip.thumbnail_path?.startsWith('http') ? trip.thumbnail_path : trip.thumbnail_path ? `${siteUrl}storage/v1/object/public/trip-media/${String(trip.thumbnail_path).split('/').map(encodeURIComponent).join('/')}` : ''
+        const poster = (trip.itinerary_en_path || '').startsWith('http') ? trip.itinerary_en_path : trip.itinerary_en_path ? `${siteUrl}assets/${trip.itinerary_en_path}` : ''
+        const marathiPoster = (trip.itinerary_mr_path || '').startsWith('http') ? trip.itinerary_mr_path : trip.itinerary_mr_path ? `${siteUrl}assets/${trip.itinerary_mr_path}` : ''
+        const text = (value: unknown) => escapeText(String(value || ''))
+        const jsonDays = (value: unknown) => Array.isArray(value) ? value as { day?: number; title?: string; description?: string }[] : []
+        const renderTrip = (mr: boolean) => {
+          const name = mr ? (trip.name_mr || trip.name_en) : trip.name_en
+          const summary = mr ? (trip.description_mr || `Arth Travels सोबत ${name} सहलीची ठिकाणे, वैशिष्ट्ये आणि उपलब्ध प्रवास कार्यक्रम जाणून घ्या.`) : (trip.description_en || `Explore the highlights of ${name} with Arth Travels. View tour information and contact our team to plan your journey.`)
+          const days = jsonDays(mr ? trip.itinerary_mr : trip.itinerary_en)
+          const dayList = days.length ? `<ol>${days.map((day, i) => `<li><strong>${mr ? 'दिवस' : 'Day'} ${Number(day.day) || i + 1}: ${text(day.title)}</strong><p>${text(day.description)}</p></li>`).join('')}</ol>` : ''
+          const media = mr ? (marathiPoster || poster) : (poster || marathiPoster)
+          const langPrefix = mr ? '/mr' : ''
+          return `<main id="seo-fallback"><header><a href="${langPrefix || '/'}">${mr ? 'Arth Travels मुख्यपृष्ठ' : 'Arth Travels home'}</a> · <a href="${langPrefix}/destinations/">${mr ? 'सर्व सहली' : 'All tours'}</a></header><article>${thumbnail ? `<img src="${text(thumbnail)}" alt="${text(name)}" width="960" height="540" />` : ''}<h1>${text(name)}${mr ? ' सहल' : ' Tour Package'}</h1><p>${text(summary)}</p>${dayList}${media ? `<h2>${mr ? 'संपूर्ण प्रवास कार्यक्रम' : 'Complete itinerary'}</h2><img src="${text(media)}" alt="${text(name)} ${mr ? 'प्रवास कार्यक्रम' : 'itinerary poster'}" loading="lazy" />` : ''}<p><a href="${langPrefix}/contact/">${mr ? 'सहलीबद्दल विचारा' : 'Enquire about this tour'}</a></p></article></main>`
+        }
+        for (const mr of [false, true]) {
+          const pagePath = mr ? `mr/tours/${trip.slug}` : `tours/${trip.slug}`
+          const pageUrl = mr ? marathiUrl : englishUrl
+          const name = mr ? (trip.name_mr || trip.name_en) : trip.name_en
+          const description = mr ? (trip.description_mr || `${name} सहलीची ठिकाणे, प्रवास कार्यक्रम आणि माहिती Arth Travels सोबत पाहा.`) : (trip.description_en || `Explore ${name} tour highlights, itinerary and trip details with Arth Travels.`)
+          let pageHtml = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtmlText(`${name} | Arth Travels`)}</title>`)
+          pageHtml = setMetaContent(pageHtml, /(<meta name="description" content=")[^"]*(">)/, description)
+          pageHtml = setMetaContent(pageHtml, /(<meta property="og:title" content=")[^"]*(">)/, `${name} | Arth Travels`)
+          pageHtml = setMetaContent(pageHtml, /(<meta property="og:description" content=")[^"]*(">)/, description)
+          pageHtml = pageHtml.replace(/(<link rel="canonical" href=")[^"]*("\s*\/>)/, `$1${pageUrl}$2`)
+          pageHtml = pageHtml.replace(/(<meta property="og:url" content=")[^"]*("\s*\/>?)/, `$1${pageUrl}$2`)
+          pageHtml = pageHtml.replace(/<html lang="[^"]*"/, `<html lang="${mr ? 'mr' : 'en'}"`)
+          const tourSchema = JSON.stringify({ '@context': 'https://schema.org', '@type': 'TouristTrip', name, description, url: pageUrl, ...(thumbnail ? { image: thumbnail } : {}), provider: { '@type': 'TravelAgency', name: 'Arth Travels', url: siteUrl } }).replace(/</g, '\\u003c')
+          pageHtml = pageHtml.replace('</head>', `<link rel="alternate" hreflang="en" href="${englishUrl}" /><link rel="alternate" hreflang="mr" href="${marathiUrl}" /><link rel="alternate" hreflang="x-default" href="${englishUrl}" /><script type="application/ld+json">${tourSchema}</script></head>`)
+          pageHtml = pageHtml.replace(/<div id="root"><\/div>/, `${renderTrip(mr)}<div id="root"></div>`)
+          pageHtml = pageHtml.replace(/href="assets\//g, 'href="/assets/')
+          const absolutePath = path.join(outputDir, pagePath, 'index.html')
+          fs.mkdirSync(path.dirname(absolutePath), { recursive: true })
+          fs.writeFileSync(absolutePath, pageHtml)
+        }
+      }
+      const sitemapGroups = new Map<string, { en?: string; mr?: string }>()
+      for (const page of pages.filter(item => item.indexable !== false)) {
+        const key = normalizedPath(page.path)
+        const pair = sitemapGroups.get(key) || {}
+        pair[page.language === 'mr' ? 'mr' : 'en'] = getPageUrl(page.path)
+        sitemapGroups.set(key, pair)
+      }
+      for (const trip of tripRowsUnique.values()) sitemapGroups.set(`tours/${trip.slug}`, { en: getPageUrl(`tours/${trip.slug}`), mr: getPageUrl(`mr/tours/${trip.slug}`) })
+      const sitemap = [...sitemapGroups.values()].flatMap(pair => [pair.en, pair.mr].filter((url): url is string => Boolean(url)).map(url => {
+        const alternates = `${pair.en ? `<xhtml:link rel="alternate" hreflang="en" href="${escapeText(pair.en)}" />` : ''}${pair.mr ? `<xhtml:link rel="alternate" hreflang="mr" href="${escapeText(pair.mr)}" />` : ''}${pair.en ? `<xhtml:link rel="alternate" hreflang="x-default" href="${escapeText(pair.en)}" />` : ''}`
+        return `<url><loc>${escapeText(url)}</loc>${alternates}</url>`
+      }))
+      fs.writeFileSync(path.join(outputDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${sitemap.join('')}</urlset>`)
     },
     transformIndexHtml: {
       order: 'pre',

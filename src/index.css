@@ -1,6 +1,23 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap');
 @import 'tailwindcss';
 
+.trip-detail-page { max-width: 1180px; margin: 0 auto; padding: clamp(24px, 5vw, 72px) 24px 80px; color: #163c32; }
+.trip-detail-hero { display: grid; grid-template-columns: minmax(260px, .85fr) 1fr; gap: 18px 48px; align-items: center; }
+.trip-detail-hero > a { grid-column: 1 / -1; width: fit-content; }
+.trip-detail-hero > img { grid-column: 1; grid-row: 2 / span 4; width: 100%; max-height: 420px; object-fit: cover; border-radius: 22px; }
+.trip-detail-hero .kicker, .trip-detail-hero h1, .trip-detail-hero p, .trip-detail-hero button { grid-column: 2; }
+.trip-detail-hero h1 { margin: 0; font-size: clamp(2.5rem, 6vw, 5.5rem); line-height: 1.02; }
+.trip-detail-hero p { max-width: 58ch; color: #556a63; font-size: 1.12rem; line-height: 1.8; }
+.trip-detail-itinerary, .trip-detail-poster { margin-top: 72px; }
+.trip-detail-itinerary h2 { font-size: clamp(2rem, 4vw, 3.2rem); }
+.trip-detail-itinerary ol { list-style: none; padding: 0; max-width: 850px; }
+.trip-detail-itinerary li { display: grid; grid-template-columns: 110px 1fr; gap: 24px; padding: 24px 0; border-top: 1px solid #d9e1db; }
+.trip-detail-itinerary li > span { color: #788e80; font-weight: 700; }
+.trip-detail-itinerary li h3, .trip-detail-itinerary li p { margin: 0 0 8px; }
+.trip-detail-itinerary li p { color: #53675e; line-height: 1.75; }
+.trip-detail-poster img { display: block; max-width: min(100%, 900px); max-height: 80vh; object-fit: contain; margin-top: 18px; border-radius: 16px; }
+@media (max-width: 700px) { .trip-detail-hero { display: flex; flex-direction: column; align-items: stretch; } .trip-detail-hero > img { max-height: 280px; } .trip-detail-hero h1 { font-size: 2.6rem; } .trip-detail-itinerary li { grid-template-columns: 72px 1fr; gap: 14px; } }
+
 :root {
   --ink:#19382f; --deep:#102a23; --sage:#8fa895; --pale:#dfe7de; --cream:#f7f4ec;
   --paper:#fffdf8; --muted:#6e7d75; --white:#fff; --line:rgba(25,56,47,.16);

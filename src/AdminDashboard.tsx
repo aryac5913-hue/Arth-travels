@@ -307,7 +307,18 @@ function mergeAbout(source?: AboutContent | null): AboutContent {
 }
 
 function emptyTrip(category: TripCategory = 'domestic'): ManagedTrip {
-  return { id: '', category, name_en: '', name_mr: '', thumbnail_path: '', itinerary_en_path: null, itinerary_mr_path: null, published: true, sort_order: 999 }
+  return { id: '', slug: '', category, name_en: '', name_mr: '', description_en: '', description_mr: '', itinerary_en: [], itinerary_mr: [], thumbnail_path: '', itinerary_en_path: null, itinerary_mr_path: null, published: true, sort_order: 999 }
+}
+
+function itineraryText(days: ManagedTrip['itinerary_en']) {
+  return (days || []).map(day => `${day.day} | ${day.title} | ${day.description}`).join('\n')
+}
+
+function parseItineraryText(value: string) {
+  return value.split('\n').map((line, index) => {
+    const [day, title, ...description] = line.split('|').map(part => part.trim())
+    return { day: Number(day) || index + 1, title: title || `Day ${index + 1}`, description: description.join(' | ') }
+  }).filter(day => day.description || day.title)
 }
 
 function emptyMemory(): ManagedMemory {
@@ -326,7 +337,7 @@ export function createAdminSeed(trips: { category: TripCategory; items: { id: st
     return {
       id: trip.id, category, name_en: trip.en, name_mr: trip.mr, thumbnail_path: thumbnailPath,
       itinerary_en_path: staticPath(trip.english), itinerary_mr_path: staticPath(trip.marathi),
-      published: true, sort_order: index * 10,
+      slug: trip.id, description_en: '', description_mr: '', itinerary_en: [], itinerary_mr: [], published: true, sort_order: index * 10,
     }
   }))
 }
@@ -344,6 +355,8 @@ export default function AdminDashboard({ initialTrips, initialMemories }: { init
   const [brandingFiles, setBrandingFiles] = useState<Partial<Record<BrandingSlot, File>>>({})
   const [section, setSection] = useState<'trips' | 'memories' | 'about' | 'branding' | 'testimonials'>('trips')
   const [form, setForm] = useState<ManagedTrip>(() => emptyTrip())
+  const [itineraryEnText, setItineraryEnText] = useState('')
+  const [itineraryMrText, setItineraryMrText] = useState('')
   const [memoryForm, setMemoryForm] = useState<ManagedMemory>(() => emptyMemory())
   const [thumbFile, setThumbFile] = useState<File | null>(null)
   const [englishFile, setEnglishFile] = useState<File | null>(null)
@@ -390,10 +403,10 @@ export default function AdminDashboard({ initialTrips, initialMemories }: { init
       .sort((a, b) => a.sort_order - b.sort_order || a.title_en.localeCompare(b.title_en))
   }, [aboutSections, query])
 
-  const startNew = () => { setForm(emptyTrip()); setThumbFile(null); setEnglishFile(null); setMarathiFile(null); setError(''); setNotice('') }
+  const startNew = () => { setForm(emptyTrip()); setItineraryEnText(''); setItineraryMrText(''); setThumbFile(null); setEnglishFile(null); setMarathiFile(null); setError(''); setNotice('') }
   const startNewMemory = () => { setMemoryForm(emptyMemory()); setVideoFile(null); setError(''); setNotice('') }
   const startNewCustomSection = () => { setSectionForm(emptyCustomSection()); setSectionMediaFile(null); setError(''); setNotice('') }
-  const edit = (trip: ManagedTrip) => { setForm({ ...trip }); setThumbFile(null); setEnglishFile(null); setMarathiFile(null); setError(''); setNotice('') }
+  const edit = (trip: ManagedTrip) => { setForm({ ...trip }); setItineraryEnText(itineraryText(trip.itinerary_en)); setItineraryMrText(itineraryText(trip.itinerary_mr)); setThumbFile(null); setEnglishFile(null); setMarathiFile(null); setError(''); setNotice('') }
   const editMemory = (memory: ManagedMemory) => { setMemoryForm({ ...memory }); setVideoFile(null); setError(''); setNotice('') }
   const editCustomSection = (item: AboutSection) => { setSectionForm({ ...item }); setSectionMediaFile(null); setError(''); setNotice('') }
   const update = <K extends keyof ManagedTrip>(key: K, value: ManagedTrip[K]) => setForm(current => ({ ...current, [key]: value }))
@@ -583,6 +596,7 @@ export default function AdminDashboard({ initialTrips, initialMemories }: { init
     event.preventDefault()
     if (!session) return
     const tripId = form.id.trim() || slugify(form.name_en)
+    const slug = (form.slug || slugify(form.name_en)).trim().toLowerCase()
     if (!tripId) { setError('Add an English destination name so the trip can get an ID.'); return }
     setBusy(true); setError(''); setNotice('')
     try {
@@ -590,11 +604,11 @@ export default function AdminDashboard({ initialTrips, initialMemories }: { init
       if (!thumbnail) throw new Error('Choose a thumbnail photo.')
       const english = englishFile ? await uploadFile(englishFile, session.access_token) : form.itinerary_en_path
       const marathi = marathiFile ? await uploadFile(marathiFile, session.access_token) : form.itinerary_mr_path
-      const record: ManagedTrip = { ...form, id: tripId, thumbnail_path: thumbnail, itinerary_en_path: english || null, itinerary_mr_path: marathi || null }
+      const record: ManagedTrip = { ...form, id: tripId, slug, itinerary_en: parseItineraryText(itineraryEnText), itinerary_mr: parseItineraryText(itineraryMrText), thumbnail_path: thumbnail, itinerary_en_path: english || null, itinerary_mr_path: marathi || null }
       await saveTrip(record, session.access_token)
       await reload(session.access_token)
-      setForm(record); setThumbFile(null); setEnglishFile(null); setMarathiFile(null)
-      setNotice('Trip saved. Changes are now available on the public website.')
+      setForm(record); setItineraryEnText(itineraryText(record.itinerary_en)); setItineraryMrText(itineraryText(record.itinerary_mr)); setThumbFile(null); setEnglishFile(null); setMarathiFile(null)
+      setNotice('Trip saved. A new searchable tour page appears after the next Vercel deployment.')
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to save this trip.') }
     finally { setBusy(false) }
   }
@@ -696,6 +710,10 @@ export default function AdminDashboard({ initialTrips, initialMemories }: { init
     <form className="admin-editor" onSubmit={handleSave}><div className="admin-editor__heading"><div><span className="admin-kicker">Trip details</span><h2>{form.id ? 'Edit destination' : 'Add a destination'}</h2></div>{form.id && <button type="button" className="admin-delete" disabled={busy} onClick={() => handleDelete(form)}>Delete / hide</button>}</div>
       <div className="admin-fields admin-fields--two"><label>Category<select value={form.category} onChange={e => update('category', e.target.value as TripCategory)}>{categories.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label><label>Sort order<input type="number" value={form.sort_order} onChange={e => update('sort_order', Number(e.target.value))} /><small>0 appears first; 10 appears after it. New items default to 999 (near the bottom).</small></label></div>
       <div className="admin-fields admin-fields--two"><label>Name in English<input required value={form.name_en} onChange={e => update('name_en', e.target.value)} /></label><label>Name in Marathi<input value={form.name_mr} onChange={e => update('name_mr', e.target.value)} /></label></div>
+      <label>URL slug<input required pattern="[a-z0-9]+(-[a-z0-9]+)*" value={form.slug || ''} onChange={e => update('slug', e.target.value)} placeholder="e.g. vietnam-highlights" /><small>Public URL: /tours/{form.slug || slugify(form.name_en) || 'tour-name'}/</small></label>
+      <div className="admin-fields admin-fields--two"><label>Tour summary in English<textarea rows={3} value={form.description_en || ''} onChange={e => update('description_en', e.target.value)} placeholder="Describe the places, highlights and ideal traveller." /></label><label>Tour summary in Marathi<textarea rows={3} value={form.description_mr || ''} onChange={e => update('description_mr', e.target.value)} placeholder="सहलीतील ठिकाणे आणि वैशिष्ट्ये मराठीत लिहा." /></label></div>
+      <p className="admin-help">Add readable day-by-day details below so visitors and search engines can read your itinerary. Use one line per day in the format: Day number | Title | Description</p>
+      <div className="admin-fields admin-fields--two"><label>English itinerary text<textarea rows={8} value={itineraryEnText} onChange={e => setItineraryEnText(e.target.value)} placeholder={'1 | Arrive in Hanoi | Airport pickup, hotel check-in and Old Quarter walk.\n2 | Hanoi to Ha Long Bay | Drive to the harbour and board the overnight cruise.'} /></label><label>Marathi itinerary text<textarea rows={8} value={itineraryMrText} onChange={e => setItineraryMrText(e.target.value)} placeholder="१ | हनोई येथे आगमन | विमानतळावरून हॉटेलमध्ये जा आणि जुना परिसर पाहा." /></label></div>
       <label className="admin-file">Destination thumbnail<input required={!form.thumbnail_path && !thumbFile} type="file" accept="image/*" onChange={e => setThumbFile(e.target.files?.[0] || null)} /><small>{thumbFile?.name || (form.thumbnail_path ? 'Current image kept unless you choose a replacement.' : 'Choose a JPG, PNG or WebP photo.')}</small></label>
       <div className="admin-fields admin-fields--two"><label className="admin-file">English itinerary poster<input type="file" accept="image/*" onChange={e => setEnglishFile(e.target.files?.[0] || null)} /><small>{englishFile?.name || (form.itinerary_en_path ? 'Current itinerary poster is set.' : 'Optional')}</small></label><label className="admin-file">Marathi itinerary poster<input type="file" accept="image/*" onChange={e => setMarathiFile(e.target.files?.[0] || null)} /><small>{marathiFile?.name || (form.itinerary_mr_path ? 'Current itinerary poster is set.' : 'Optional')}</small></label></div>
       <label className="admin-toggle"><input type="checkbox" checked={form.published} onChange={e => update('published', e.target.checked)} /><span><strong>Show on public website</strong><small>Unpublished destinations stay in this dashboard.</small></span></label>

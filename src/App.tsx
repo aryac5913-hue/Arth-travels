@@ -15,7 +15,7 @@ import {
 
 
 type Language = 'en' | 'mr'
-type Page = 'home' | 'destinations' | 'about' | 'contact' | 'memories' | 'admin'
+type Page = 'home' | 'destinations' | 'about' | 'contact' | 'memories' | 'admin' | 'trip'
 
 const COMPANY = { phoneDisplay: '+91 98221 76664', phone: '+919822176664', whatsapp: '919822176664' }
 const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${encodeURI(path.replace(/^\/+/, ''))}`
@@ -29,9 +29,9 @@ function getRouteLanguage(): Language {
   return route.split('/').filter(Boolean)[0] === 'mr' ? 'mr' : 'en'
 }
 
-function getRouteHref(page: Page, language: Language) {
+function getRouteHref(page: Page, language: Language, tripSlug?: string) {
   const githubBase = import.meta.env.BASE_URL.startsWith('/Arth-travels/')
-  const route = `${language === 'mr' ? 'mr/' : ''}${page === 'home' ? '' : `${page}`}`
+  const route = `${language === 'mr' ? 'mr/' : ''}${page === 'home' ? '' : page === 'trip' ? `tours/${tripSlug || ''}` : `${page}`}`
   if (githubBase) return `${import.meta.env.BASE_URL}#/${route}`
   return route ? `/${route.replace(/\/$/, '')}/` : '/'
 }
@@ -194,7 +194,7 @@ const destinationImages = {
   ],
 }
 
-type ItineraryTrip = { id: string; en: string; mr: string; thumbnail: string; english?: string; marathi?: string; published?: boolean; category?: TripCategory }
+type ItineraryTrip = { id: string; slug?: string; en: string; mr: string; thumbnail: string; descriptionEn?: string; descriptionMr?: string; itineraryEn?: ManagedTrip['itinerary_en']; itineraryMr?: ManagedTrip['itinerary_mr']; english?: string; marathi?: string; published?: boolean; category?: TripCategory }
 const domesticTrips: ItineraryTrip[] = [
   { id:'three-sisters', en:'Three Sisters · Assam, Meghalaya & Arunachal Pradesh', mr:'तीन भगिनी · आसाम, मेघालय आणि अरुणाचल प्रदेश', thumbnail:assetUrl('assets/Domestic/thumbnails/three-sisters.png'), english:'Domestic/3 sisters/3 sisters.jpg', marathi:'Domestic/3 sisters/3 sisters(marathi).jpg' },
   { id:'andaman-nicobar', en:'Andaman & Nicobar Islands', mr:'अंदमान आणि निकोबार बेटे', thumbnail:assetUrl('assets/Domestic/thumbnails/andaman-nicobar.png'), english:'Domestic/Andaman and Nicobar/Andaman and nicobar(eng).jpg', marathi:'Domestic/Andaman and Nicobar/Anadaman and nicobar(marathi).jpg' },
@@ -244,7 +244,8 @@ function itineraryFor(trip: ItineraryTrip, language: Language) {
 
 function managedTripToDisplay(trip: ManagedTrip): ItineraryTrip {
   return {
-    id: trip.id, en: trip.name_en, mr: trip.name_mr || trip.name_en,
+    id: trip.id, slug: trip.slug || trip.id, en: trip.name_en, mr: trip.name_mr || trip.name_en,
+    descriptionEn: trip.description_en || '', descriptionMr: trip.description_mr || '', itineraryEn: trip.itinerary_en || [], itineraryMr: trip.itinerary_mr || [],
     thumbnail: getPublicFile(trip.thumbnail_path),
     english: getPublicFile(trip.itinerary_en_path), marathi: getPublicFile(trip.itinerary_mr_path),
     published: trip.published, category: trip.category,
@@ -270,7 +271,17 @@ function getPage(): Page {
     : window.location.pathname.replace(import.meta.env.BASE_URL, '')
   const segments = route.split('/').filter(Boolean)
   const page = (segments[0] === 'mr' ? segments[1] : segments[0]) as Page
+  if (page === 'tours') return 'trip'
   return ['home', 'destinations', 'about', 'contact', 'memories', 'admin'].includes(page) ? page : 'home'
+}
+
+function getTripSlug() {
+  const route = import.meta.env.BASE_URL.startsWith('/Arth-travels/') || window.location.hash.startsWith('#/')
+    ? window.location.hash.replace(/^#\/?/, '')
+    : window.location.pathname.replace(import.meta.env.BASE_URL, '')
+  const segments = route.split('/').filter(Boolean)
+  const start = segments[0] === 'mr' ? 1 : 0
+  return segments[start] === 'tours' ? segments[start + 1] || '' : ''
 }
 
 function Link({ page, className = '', children, onClick }: { page: Page; className?: string; children: React.ReactNode; onClick?: () => void }) {
@@ -288,13 +299,13 @@ function Brand({ compact = false, footer = false }: { compact?: boolean; footer?
   </Link>
 }
 
-function Header({ language, page }: { language: Language; page: Page }) {
+function Header({ language, page, tripSlug }: { language: Language; page: Page; tripSlug?: string }) {
   const [open, setOpen] = useState(false)
   const t = content[language]
   const pages: Page[] = ['home', 'destinations', 'about', 'contact']
   const Switcher = ({ mobile = false }) => <div className={`language ${mobile ? 'mobile-language' : 'desktop-language'}`}>
-    <a className={language === 'en' ? 'selected' : ''} href={getRouteHref(page, 'en')} lang="en" aria-current={language === 'en' ? 'page' : undefined}>English</a><span>|</span>
-    <a className={language === 'mr' ? 'selected' : ''} href={getRouteHref(page, 'mr')} lang="mr" aria-current={language === 'mr' ? 'page' : undefined}>मराठी</a>
+    <a className={language === 'en' ? 'selected' : ''} href={getRouteHref(page, 'en', tripSlug)} lang="en" aria-current={language === 'en' ? 'page' : undefined}>English</a><span>|</span>
+    <a className={language === 'mr' ? 'selected' : ''} href={getRouteHref(page, 'mr', tripSlug)} lang="mr" aria-current={language === 'mr' ? 'page' : undefined}>मराठी</a>
   </div>
   return <header className="site-header"><div className="header-inner">
     <Brand />
@@ -404,6 +415,7 @@ function ItineraryGallery({ language, t, trips, title, text }: { language: Langu
         return <article className="domestic-itinerary-card" key={trip.id}>
           <div className="domestic-itinerary-card__photo"><img src={trip.thumbnail} alt={`${trip[language]} — ${t.destinationPhoto}`} loading="lazy" /><span>{t.destinationPhoto}</span></div>
           <div className="domestic-itinerary-card__copy"><h3>{trip[language]}</h3>{!exactLanguage(trip) && <p>{t.suppliedLanguageOnly}</p>}
+            <a className="text-link" href={getRouteHref('trip', language, trip.slug || trip.id)}>{language === 'mr' ? 'सहल तपशील' : 'Tour details'}<Arrow /></a>
             <button className="text-link" onClick={() => { setZoom(1); setActiveTrip(trip) }} aria-haspopup="dialog">{t.viewItinerary}<Arrow /></button>
           </div>
         </article>
@@ -425,6 +437,24 @@ function ItineraryGallery({ language, t, trips, title, text }: { language: Langu
       </section>
     </div>}
   </>
+}
+
+function TripDetail({ trip, language, onPlan }: { trip: ItineraryTrip; language: Language; onPlan: () => void }) {
+  const isMr = language === 'mr'
+  const name = isMr ? trip.mr : trip.en
+  const description = isMr ? trip.descriptionMr : trip.descriptionEn
+  const days = (isMr ? trip.itineraryMr : trip.itineraryEn) || []
+  const poster = isMr ? (trip.marathi || trip.english) : (trip.english || trip.marathi)
+  return <main className="trip-detail-page"><section className="trip-detail-hero">
+    <a href={getRouteHref('destinations', language)} className="text-link">← {isMr ? 'सर्व सहली' : 'All tours'}</a>
+    <img src={trip.thumbnail} alt={name} />
+    <span className="kicker">{isMr ? 'Arth Travels सोबत सहल' : 'A journey with Arth Travels'}</span><h1>{name}</h1>
+    {description && <p>{description}</p>}<button className="button button--dark" onClick={onPlan}>{isMr ? 'या सहलीबद्दल विचारा' : 'Enquire about this tour'}<Arrow /></button>
+  </section>
+  {days.length > 0 && <section className="trip-detail-itinerary"><span className="kicker">{isMr ? 'दिवसानुसार प्रवास कार्यक्रम' : 'Day-by-day itinerary'}</span><h2>{isMr ? 'तुमच्या प्रवासाची रूपरेषा' : 'Your journey, day by day'}</h2><ol>{days.map((day, index) => <li key={`${day.day}-${index}`}><span>{isMr ? `दिवस ${day.day}` : `Day ${day.day}`}</span><div><h3>{day.title}</h3><p>{day.description}</p></div></li>)}</ol></section>}
+  {poster && <section className="trip-detail-poster"><span className="kicker">{isMr ? 'पूर्ण प्रवास कार्यक्रम' : 'Complete tour poster'}</span><img src={/^https?:\/\//i.test(poster) ? poster : assetUrl(`assets/${poster}`)} alt={`${name} — ${isMr ? 'प्रवास कार्यक्रम' : 'itinerary poster'}`} loading="lazy" /></section>}
+  {days.length === 0 && !description && <section className="trip-detail-itinerary"><p>{isMr ? 'या सहलीचे तपशील लवकरच उपलब्ध होतील.' : 'Detailed itinerary coming soon. Contact us to discuss this tour.'}</p></section>}
+  </main>
 }
 
 function Destinations({ language, managedTrips }: { language: Language; managedTrips: ManagedTrip[] }) {
@@ -830,6 +860,9 @@ export default function App() {
   const [language, setLanguageState] = useState<Language>(getRouteLanguage)
   const [showLoader, setShowLoader] = useState(true)
   const [showTripPlanner, setShowTripPlanner] = useState(false)
+  const tripSlug = getTripSlug()
+  const tripCatalog = [...mergeManagedTrips(domesticTrips, managedTrips, 'domestic'), ...mergeManagedTrips(internationalTrips, managedTrips, 'international'), ...mergeManagedTrips(pilgrimageTrips, managedTrips, 'pilgrimage'), ...mergeManagedTrips([], managedTrips, 'mice')]
+  const activeTrip = page === 'trip' ? tripCatalog.find(item => (item.slug || item.id) === tripSlug) : undefined
   const openTripPlanner = useCallback(() => setShowTripPlanner(true), [])
   const closeTripPlanner = useCallback(() => setShowTripPlanner(false), [])
   useEffect(() => {
@@ -840,6 +873,7 @@ export default function App() {
       contact: { title: 'Arth Travels शी संपर्क साधा | पुढची सहल आखा', description: 'तुमच्या पुढच्या देशांतर्गत किंवा आंतरराष्ट्रीय सहलीसाठी Arth Travels शी फोन किंवा WhatsApp वर संपर्क साधा.' },
       memories: { title: 'प्रवासाच्या आठवणी | Arth Travels', description: 'Arth Travels च्या सहलींमधील प्रवास व्हिडिओ आणि सुंदर आठवणी पाहा.' },
       admin: { title: 'Admin | Arth Travels', description: 'Arth Travels website administration.' },
+      trip: { title: activeTrip ? `${activeTrip.mr} | Arth Travels` : 'सहल सापडली नाही | Arth Travels', description: activeTrip?.descriptionMr || `${activeTrip?.mr || 'या सहली'}चे तपशील, प्रवास कार्यक्रम आणि माहिती Arth Travels सोबत पाहा.` },
     } : {
       home: { title: 'Arth Travels | India & International Tour Packages', description: 'Plan domestic, international, pilgrimage and MICE trips with Arth Travels. Explore India and overseas tour packages with thoughtful itineraries in English and Marathi.' },
       destinations: { title: 'Tour Packages & Itineraries in India and Abroad | Arth Travels', description: 'Explore domestic destinations, international tour packages, pilgrimage routes and available day-by-day itineraries from Arth Travels.' },
@@ -847,6 +881,7 @@ export default function App() {
       contact: { title: 'Contact Arth Travels | Plan Your Next Trip', description: 'Contact Arth Travels by phone or WhatsApp to discuss your next domestic, international, pilgrimage or corporate trip.' },
       memories: { title: 'Travel Memories | Arth Travels', description: 'Watch travel videos and browse journey memories from Arth Travels trips across India and beyond.' },
       admin: { title: 'Admin | Arth Travels', description: 'Arth Travels website administration.' },
+      trip: { title: activeTrip ? `${activeTrip.en} Tour Package | Arth Travels` : 'Tour not found | Arth Travels', description: activeTrip?.descriptionEn || `Explore the ${activeTrip?.en || 'tour'} itinerary, travel highlights and package details with Arth Travels.` },
     }
     const current = metadata[page]
     document.title = current.title
@@ -858,7 +893,7 @@ export default function App() {
     const ogDescription = document.querySelector<HTMLMetaElement>('meta[property="og:description"]')
     ogDescription?.setAttribute('content', current.description)
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
-    const pagePath = `${language === 'mr' ? '/mr' : ''}${page === 'home' ? '/' : `/${page}/`}`
+    const pagePath = `${language === 'mr' ? '/mr' : ''}${page === 'home' ? '/' : page === 'trip' ? `/tours/${tripSlug}/` : `/${page}/`}`
     const pageUrl = new URL(pagePath, 'https://www.arthtravels.com/').toString()
     canonical?.setAttribute('href', pageUrl)
     document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.setAttribute('content', pageUrl)
@@ -869,7 +904,7 @@ export default function App() {
     } else if (robots) {
       robots.remove()
     }
-  }, [page, language])
+  }, [page, language, tripSlug, activeTrip])
   useEffect(() => {
     const isGitHubPages = import.meta.env.BASE_URL.startsWith('/Arth-travels/')
     if (!isGitHubPages && window.location.hash.startsWith('#/')) {
@@ -935,8 +970,8 @@ export default function App() {
   const memoriesForDisplay = mergeManagedMemories(adminInitialMemories.map(memory => ({ ...memory, video_path: `site-assets:${memory.video_path}`, published: true })), managedMemories)
   if (page === 'admin') return <AdminDashboard initialTrips={adminInitialTrips} initialMemories={adminInitialMemories.map(memory => ({ ...memory, video_path: `site-assets:${memory.video_path}`, published: true }))} />
   return <LanguageContext.Provider value={language}><BrandingContext.Provider value={branding}><>
-    <div className="site-shell"><Header language={language} page={page} />
-      {page === 'home' && <Home language={language} onPlan={openTripPlanner} />}{page === 'destinations' && <Destinations language={language} managedTrips={managedTrips} />}{page === 'about' && <About language={language} />}{page === 'contact' && <Contact language={language} />}{page === 'memories' && <Memories language={language} memories={memoriesForDisplay} />}
+    <div className="site-shell"><Header language={language} page={page} tripSlug={tripSlug} />
+      {page === 'home' && <Home language={language} onPlan={openTripPlanner} />}{page === 'destinations' && <Destinations language={language} managedTrips={managedTrips} />}{page === 'trip' && (activeTrip ? <TripDetail trip={activeTrip} language={language} onPlan={openTripPlanner} /> : <main className="trip-detail-page"><h1>{language === 'mr' ? 'ही सहल सापडली नाही.' : 'We could not find that tour.'}</h1><a href={getRouteHref('destinations', language)}>{language === 'mr' ? 'सर्व सहली पाहा' : 'Explore all tours'}</a></main>)}{page === 'about' && <About language={language} />}{page === 'contact' && <Contact language={language} />}{page === 'memories' && <Memories language={language} memories={memoriesForDisplay} />}
       <Footer language={language} />
     </div>
     <button className="trip-planner-launch" type="button" onClick={openTripPlanner}><span aria-hidden="true">✦</span>{content[language].planTrip}</button>

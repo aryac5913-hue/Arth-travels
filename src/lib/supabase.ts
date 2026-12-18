@@ -4,9 +4,14 @@ export type TripCategory = 'domestic' | 'international' | 'mice' | 'pilgrimage'
 
 export type ManagedTrip = {
   id: string
+  slug?: string
   category: TripCategory
   name_en: string
   name_mr: string
+  description_en?: string
+  description_mr?: string
+  itinerary_en?: ItineraryDay[]
+  itinerary_mr?: ItineraryDay[]
   thumbnail_path: string
   itinerary_en_path: string | null
   itinerary_mr_path: string | null
@@ -14,6 +19,8 @@ export type ManagedTrip = {
   sort_order: number
   created_at?: string
 }
+
+export type ItineraryDay = { day: number; title: string; description: string }
 
 export type ManagedMemory = {
   id: string
