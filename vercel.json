@@ -10,8 +10,7 @@
         }
       ],
       "destination": "https://www.arthtravels.com/:path*",
-      "statusCode": 301,
-      "preserveQueryParams": true
+      "statusCode": 301
     }
   ],
   "rewrites": [
