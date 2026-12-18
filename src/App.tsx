@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import AdminDashboard, { createAdminSeed } from './AdminDashboard'
 import { defaultAbout, type AboutContent, type AboutSection } from './lib/about'
+import { posterItineraries } from './lib/poster-itineraries'
 import {
   fetchAboutContent,
   fetchAboutSections,
@@ -444,7 +445,8 @@ function TripDetail({ trip, language, onPlan }: { trip: ItineraryTrip; language:
   const isMr = language === 'mr'
   const name = isMr ? trip.mr : trip.en
   const description = isMr ? trip.descriptionMr : trip.descriptionEn
-  const days = (isMr ? trip.itineraryMr : trip.itineraryEn) || []
+  const savedDays = (isMr ? trip.itineraryMr : trip.itineraryEn) || []
+  const days = savedDays.length ? savedDays : posterItineraries[trip.slug || trip.id]?.[isMr ? 'mr' : 'en'] || []
   const poster = isMr ? (trip.marathi || trip.english) : (trip.english || trip.marathi)
   return <main className="trip-detail-page"><section className="trip-detail-hero">
     <a href={getRouteHref('destinations', language)} className="text-link">← {isMr ? 'सर्व सहली' : 'All tours'}</a>

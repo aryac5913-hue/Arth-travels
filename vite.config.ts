@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
+import { posterItineraries } from './src/lib/poster-itineraries'
 
 import siteConfiguration from './.figma/make/site.json'
 
@@ -145,7 +146,32 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration, database: { supa
         const nav = mr
           ? [['मुख्यपृष्ठ', '/mr/'], ['सहल', '/mr/destinations/'], ['आमच्याबद्दल', '/mr/about/'], ['संपर्क', '/mr/contact/'], ['आठवणी', '/mr/memories/']]
           : [['Home', '/'], ['Destinations', '/destinations/'], ['About us', '/about/'], ['Contact', '/contact/'], ['Travel memories', '/memories/']]
-        return `<main id="seo-fallback"><header><a href="${prefix || '/'}" aria-label="Arth Travels home">Arth Travels</a><nav aria-label="${mr ? 'मुख्य नेव्हिगेशन' : 'Main navigation'}">${nav.map(([label, href]) => `<a href="${href}">${escapeText(label)}</a>`).join(' ')}</nav></header><article><h1>${escapeText(page.heading)}</h1><p>${escapeText(page.intro)}</p><p><a href="${prefix}/destinations/">${mr ? 'सहल पाहा' : 'Explore tours'}</a> · <a href="${prefix}/contact/">${mr ? 'संपर्क साधा' : 'Contact us'}</a></p>${page.path.endsWith('contact') || page.path === 'contact' ? `<p><a href="tel:+919822176664">${mr ? 'फोन करा: +91 98221 76664' : 'Call our travel team: +91 98221 76664'}</a> · <a href="https://wa.me/919822176664">WhatsApp</a></p>` : ''}</article><footer><a href="${prefix}/about/">${mr ? 'आमच्याबद्दल' : 'About Arth Travels'}</a> · <a href="${prefix}/contact/">${mr ? 'संपर्क' : 'Contact'}</a></footer></main>`
+        const pageName = normalizedPath(page.path)
+        const tourList = [
+          ['andaman', 'Andaman Island Tour', 'अंदमान बेट सहल', '/assets/Domestic/thumbnails/andaman-island.png'],
+          ['kerala-rameshwaram-madurai', 'Kerala · Rameshwaram · Madurai', 'केरळ · रामेश्वरम · मदुराई', '/assets/Domestic/thumbnails/kerala-rameshwaram-madurai.png'],
+          ['dubai', 'Dubai · 4 Nights / 5 Days', 'दुबई · ४ रात्री / ५ दिवस', '/assets/International/thumbnails/dubai.jpg'],
+          ['vietnam', 'Vietnam · 6 Nights / 7 Days', 'व्हिएतनाम · ६ रात्री / ७ दिवस', '/assets/International/thumbnails/vietnam.jpg'],
+          ['singapore-malaysia-short', 'Singapore · Malaysia · 5 Nights / 6 Days', 'सिंगापूर · मलेशिया · ५ रात्री / ६ दिवस', '/assets/International/thumbnails/singapore-malaysia.jpg'],
+          ['kashi-prayagraj-ayodhya', 'Kashi · Prayagraj · Ayodhya', 'काशी · प्रयागराज · अयोध्या', '/assets/Pilgrimage/thumbnails/varanasi-ghats.png'],
+        ]
+        const cardList = (items: typeof tourList) => `<ul>${items.map(([slug, en, mrName, image]) => `<li><a href="${prefix}/tours/${slug}/"><img src="${image}" alt="${escapeText(mr ? mrName : en)}" width="240" height="140" loading="lazy" /><span>${escapeText(mr ? mrName : en)}</span></a></li>`).join('')}</ul>`
+        const contact = `<p><a href="tel:+919822176664">${mr ? 'फोन करा: +९१ ९८२२१ ७६६६४' : 'Call our travel team: +91 98221 76664'}</a> · <a href="https://wa.me/919822176664">WhatsApp ${mr ? 'वर संदेश पाठवा' : 'enquiry'}</a></p>`
+        const image = (src: string, alt: string) => `<img src="${src}" alt="${escapeText(alt)}" width="960" height="540" loading="lazy" />`
+        let content = ''
+        if (pageName === '' || pageName === 'mr') {
+          content = `<section><h2>${mr ? 'प्रत्येक प्रवाशासाठी सहली' : 'Tours for every kind of traveller'}</h2><p>${mr ? 'भारतातील देशांतर्गत सहली, परदेशातील पॅकेज आणि तीर्थयात्रा पाहा. प्रत्येक सहलीचा तपशील आणि उपलब्ध प्रवास कार्यक्रम स्वतंत्र पृष्ठावर वाचा.' : 'Browse domestic journeys in India, international packages and pilgrimage routes. Each tour has its own page with available details and itinerary.'}</p>${cardList(tourList.slice(0, 4))}<p><a href="${prefix}/destinations/">${mr ? 'सर्व पर्यटनस्थळे पाहा' : 'Browse all destinations'}</a></p></section>`
+        } else if (pageName.endsWith('destinations')) {
+          content = `<section><h2>${mr ? 'लोकप्रिय सहली आणि प्रवास कार्यक्रम' : 'Popular tours and itineraries'}</h2><p>${mr ? 'प्रत्येक सहलीचे स्वतःचे पृष्ठ उघडून ठिकाणांची माहिती, उपलब्ध दिवसनिहाय कार्यक्रम आणि चौकशीचे पर्याय पाहा.' : 'Open an individual tour page to read its destination details, available day-by-day itinerary and enquiry options.'}</p>${cardList(tourList)}</section><section><h2>${mr ? 'सहलीचे प्रकार' : 'Ways to travel'}</h2><p>${mr ? 'देशांतर्गत, आंतरराष्ट्रीय, तीर्थयात्रा आणि MICE सहलींसाठी Arth Travels शी बोला.' : 'Ask Arth Travels about domestic, international, pilgrimage and MICE travel.'}</p>${contact}</section>`
+        } else if (pageName.endsWith('about')) {
+          const points = mr ? [['अंदमान', 'सेल्युलर जेलमध्ये वीर सावरकर आणि भारतीय स्वातंत्र्यलढ्याचा इतिहास जाणून घ्या.'], ['आग्रा', 'ताजमहालासोबत आग्रा किल्ला आणि मुघलकालीन इतिहास पाहा.'], ['दिल्ली', 'लाल किल्ला आणि कुतुबमिनारमधून राजधानीचे ऐतिहासिक कालखंड समजून घ्या.'], ['काशी', 'वाराणसीच्या ऐतिहासिक घाटांमधील जिवंत वारसा जाणून घ्या.']] : [['Andaman', 'At Cellular Jail, learn about Veer Savarkar and India’s freedom struggle.'], ['Agra', 'Explore Agra Fort and Mughal history alongside the Taj Mahal.'], ['Delhi', 'Trace the history of the capital at the Red Fort and Qutub Minar.'], ['Kashi', 'Discover the living heritage of Varanasi’s historic ghats.']]
+          content = `<section><h2>${mr ? 'प्रवासासोबत इतिहास आणि वारसा' : 'History and heritage alongside the journey'}</h2><p>${mr ? 'प्रेक्षणीय स्थळे पाहण्यासोबत, प्रत्येक ठिकाणामागील इतिहास, लोक आणि घटना समजून घेण्यासाठीही वेळ राखतो.' : 'Alongside the landmarks, we make time for the history, people and events that give each place its meaning.'}</p><ul>${points.map(([place, detail]) => `<li><strong>${escapeText(place)}:</strong> ${escapeText(detail)}</li>`).join('')}</ul>${image('/assets/founder%20photos/3.jpg', mr ? 'Arth Travels संस्थापक Anand Dave' : 'Anand Dave, founder of Arth Travels')}<p><a href="${prefix}/destinations/">${mr ? 'सहलींचे पर्याय पाहा' : 'Explore available tours'}</a></p></section>`
+        } else if (pageName.endsWith('contact')) {
+          content = `<section><h2>${mr ? 'सहलीची चौकशी करा' : 'Plan a trip with our team'}</h2><p>${mr ? 'तुमचे गंतव्य, प्रवासाच्या तारखा आणि प्रवाशांची संख्या तयार ठेवा. फोन किंवा WhatsApp वर आमच्याशी बोला.' : 'Share your destination, travel dates and group size with our team by phone or WhatsApp.'}</p>${contact}<p><a href="${prefix}/destinations/">${mr ? 'उपलब्ध सहली पाहा' : 'See available tours'}</a></p></section>`
+        } else if (pageName.endsWith('memories')) {
+          content = `<section><h2>${mr ? 'सहलींमधील क्षण' : 'Moments from our journeys'}</h2><p>${mr ? 'समुद्रकिनारे, ऐतिहासिक स्थळे आणि डोंगरवाटांवरील प्रवासाच्या आठवणी पाहा.' : 'Explore travel moments from coastlines, heritage landmarks and mountain trails.'}</p><video controls preload="none" playsinline poster="/assets/Domestic/thumbnails/andaman-island.png" aria-label="${mr ? 'अंदमान सहलीतील प्रवासाचा व्हिडिओ' : 'Travel video from an Andaman journey'}"><source src="/assets/Travel%20memories/1.mp4" type="video/mp4" /></video><p><a href="${prefix}/destinations/">${mr ? 'तुमची सहल आखा' : 'Plan a journey of your own'}</a></p></section>`
+        }
+        return `<main id="seo-fallback"><header><a href="${prefix || '/'}" aria-label="Arth Travels home">Arth Travels</a><nav aria-label="${mr ? 'मुख्य नेव्हिगेशन' : 'Main navigation'}">${nav.map(([label, href]) => `<a href="${href}">${escapeText(label)}</a>`).join(' ')}</nav></header><article><h1>${escapeText(page.heading)}</h1><p>${escapeText(page.intro)}</p><p><a href="${prefix}/destinations/">${mr ? 'सहल पाहा' : 'Explore tours'}</a> · <a href="${prefix}/contact/">${mr ? 'संपर्क साधा' : 'Contact us'}</a></p>${content}${pageName.endsWith('contact') ? contact : ''}</article><footer><a href="${prefix}/about/">${mr ? 'आमच्याबद्दल' : 'About Arth Travels'}</a> · <a href="${prefix}/contact/">${mr ? 'संपर्क' : 'Contact'}</a></footer></main>`
       }
       for (const page of pages) {
         const slug = page.path.replace(/^\/+|\/+$/g, '')
@@ -214,11 +240,12 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration, database: { supa
         const renderTrip = (mr: boolean) => {
           const name = mr ? (trip.name_mr || trip.name_en) : trip.name_en
           const summary = mr ? (trip.description_mr || `Arth Travels सोबत ${name} सहलीची ठिकाणे, वैशिष्ट्ये आणि उपलब्ध प्रवास कार्यक्रम जाणून घ्या.`) : (trip.description_en || `Explore the highlights of ${name} with Arth Travels. View tour information and contact our team to plan your journey.`)
-          const days = jsonDays(mr ? trip.itinerary_mr : trip.itinerary_en)
+          const savedDays = jsonDays(mr ? trip.itinerary_mr : trip.itinerary_en)
+          const days = savedDays.length ? savedDays : (posterItineraries[trip.slug]?.[mr ? 'mr' : 'en'] || [])
           const dayList = days.length ? `<ol>${days.map((day, i) => `<li><strong>${mr ? 'दिवस' : 'Day'} ${Number(day.day) || i + 1}: ${text(day.title)}</strong><p>${text(day.description)}</p></li>`).join('')}</ol>` : ''
           const media = mr ? (marathiPoster || poster) : (poster || marathiPoster)
           const langPrefix = mr ? '/mr' : ''
-          return `<main id="seo-fallback"><header><a href="${langPrefix || '/'}">${mr ? 'Arth Travels मुख्यपृष्ठ' : 'Arth Travels home'}</a> · <a href="${langPrefix}/destinations/">${mr ? 'सर्व सहली' : 'All tours'}</a></header><article>${thumbnail ? `<img src="${text(thumbnail)}" alt="${text(name)}" width="960" height="540" />` : ''}<h1>${text(name)}${mr ? ' सहल' : ' Tour Package'}</h1><p>${text(summary)}</p>${dayList}${media ? `<h2>${mr ? 'संपूर्ण प्रवास कार्यक्रम' : 'Complete itinerary'}</h2><img src="${text(media)}" alt="${text(name)} ${mr ? 'प्रवास कार्यक्रम' : 'itinerary poster'}" loading="lazy" />` : ''}<p><a href="${langPrefix}/contact/">${mr ? 'सहलीबद्दल विचारा' : 'Enquire about this tour'}</a></p></article></main>`
+          return `<main id="seo-fallback"><header><a href="${langPrefix || '/'}">${mr ? 'Arth Travels मुख्यपृष्ठ' : 'Arth Travels home'}</a> · <a href="${langPrefix}/destinations/">${mr ? 'सर्व सहली' : 'All tours'}</a> · <a href="${langPrefix}/about/">${mr ? 'आमच्याबद्दल' : 'About us'}</a></header><article>${thumbnail ? `<img src="${text(thumbnail)}" alt="${text(name)}${mr ? ' पर्यटनस्थळाचे छायाचित्र' : ' destination photograph'}" width="960" height="540" />` : ''}<h1>${text(name)}${mr ? ' सहल' : ' Tour Package'}</h1><p>${text(summary)}</p>${dayList}${media ? `<h2>${mr ? 'संपूर्ण प्रवास कार्यक्रम' : 'Complete itinerary'}</h2><img src="${text(media)}" alt="${text(name)} ${mr ? 'प्रवास कार्यक्रमाचा पोस्टर' : 'day-by-day itinerary poster'}" loading="lazy" />` : ''}<p><a href="${langPrefix}/contact/">${mr ? 'सहलीबद्दल विचारा' : 'Enquire about this tour'}</a></p><p><a href="tel:+919822176664">${mr ? 'फोन करा: +91 98221 76664' : 'Call our travel team: +91 98221 76664'}</a> · <a href="https://wa.me/919822176664">WhatsApp</a></p></article><footer><a href="${langPrefix}/destinations/">${mr ? 'सर्व सहली पाहा' : 'Explore all tours'}</a></footer></main>`
         }
         for (const mr of [false, true]) {
           const pagePath = mr ? `mr/tours/${trip.slug}` : `tours/${trip.slug}`
