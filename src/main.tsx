@@ -22,8 +22,15 @@ if (!import.meta.env.BASE_URL.startsWith('/Arth-travels/') && window.location.ha
 // Remove it before React renders so visitors only see the full application.
 document.getElementById('seo-fallback')?.remove()
 
+function AppReady() {
+  React.useLayoutEffect(() => {
+    document.documentElement.classList.remove('js-loading')
+  }, [])
+  return <App />
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <AppReady />
   </React.StrictMode>,
 )
