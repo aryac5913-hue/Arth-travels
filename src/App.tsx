@@ -868,6 +868,7 @@ export default function App() {
   const [managedTrips, setManagedTrips] = useState<ManagedTrip[]>([])
   const [managedMemories, setManagedMemories] = useState<ManagedMemory[]>([])
   const [branding, setBranding] = useState(defaultAbout.branding)
+  const [brandingReady, setBrandingReady] = useState(!supabaseReady)
   const [language, setLanguageState] = useState<Language>(getRouteLanguage)
   const [showLoader, setShowLoader] = useState(true)
   const [showTripPlanner, setShowTripPlanner] = useState(false)
@@ -940,6 +941,7 @@ export default function App() {
     fetchAboutContent().then(savedAbout => {
       if (active && savedAbout?.branding) setBranding({ ...defaultAbout.branding, ...savedAbout.branding })
     }).catch(error => console.error('Could not load site branding:', error))
+      .finally(() => { if (active) setBrandingReady(true) })
     return () => { active = false }
   }, [])
   useEffect(() => {
@@ -978,6 +980,7 @@ export default function App() {
     return { id: `memory-${number}`, title_en: content.en.memoryVideoTitles[index], title_mr: content.mr.memoryVideoTitles[index], video_path: `assets/Travel memories/${filename}.mp4`, sort_order: index * 10 }
   })
   const memoriesForDisplay = mergeManagedMemories(adminInitialMemories.map(memory => ({ ...memory, video_path: `site-assets:${memory.video_path}`, published: true })), managedMemories)
+  if (!brandingReady) return <div className="site-loader" role="status" aria-label="Loading site"><span className="site-loader__line" /></div>
   if (page === 'admin') return <AdminDashboard initialTrips={adminInitialTrips} initialMemories={adminInitialMemories.map(memory => ({ ...memory, video_path: `site-assets:${memory.video_path}`, published: true }))} />
   return <LanguageContext.Provider value={language}><BrandingContext.Provider value={branding}><>
     <div className="site-shell"><Header language={language} page={page} tripSlug={tripSlug} />
